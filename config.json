@@ -1,0 +1,33 @@
+{
+  "varsayilan_ajan": "claude",
+  "oturum_kayit_dizini": "logs",
+  "onay_modu": "sor",
+  "zaman_asimi_sn": 180,
+  "varsayilan_gorev": "Repodaki src/veri_uret.py ve data/tedarik_siparisleri.csv dosyalarini kontrol et, python tests/test_calistir_g3.py betigini calistir ve test sonucu ile ilk 3 siparisin kisa ozetini yaz.",
+  "ajanlar": {
+    "claude": {
+      "ad": "Claude Code (Zed ACP)",
+      "komut": "npx",
+      "argumanlar": ["-y", "@agentclientprotocol/claude-agent-acp"],
+      "not": "Claude Pro / Claude Code yerel oturumu ile calisir (API anahtari gerektirmez)."
+    },
+    "vibe": {
+      "ad": "Mistral Vibe (Zed ACP)",
+      "komut": "vibe-acp",
+      "argumanlar": [],
+      "not": "Mistral Vibe yerel oturumu ile calisir."
+    },
+    "codex": {
+      "ad": "Codex CLI (Zed ACP)",
+      "komut": "npx",
+      "argumanlar": ["-y", "@agentclientprotocol/codex-acp"],
+      "not": "ChatGPT Plus / Codex yerel oturumu ile calisir."
+    },
+    "gemini": {
+      "ad": "Gemini CLI (Zed ACP)",
+      "komut": "gemini",
+      "argumanlar": ["--acp"],
+      "not": "Google Gemini CLI yerel oturumu ile calisir."
+    }
+  }
+}

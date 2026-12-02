@@ -1,34 +1,44 @@
 # Tedarik — Grup Z
 
-VBA II (Veri Bilimi ve Analitik) dersi kapsamındaki **veri şirketi simülasyonu** çalışma deposu.
+VBA II (Veri Bilimi ve Analitik) dersi kapsamındaki **veri şirketi ve çok ajanlı yapay zekâ simülasyonu** çalışma deposu.
 
 ## Şirket
 
 | Alan | Değer |
 |---|---|
-| Tedarik | <Hafta 1'de seçilecek> |
-| Sektör | Tedarik |
-| Teknoloji kararı | <dil + kütüphaneler, örn. "Python · pandas · matplotlib"> |
+| Şirket adı | Grup Z Tedarik A.Ş. |
+| Sektör | Tedarik ve Satın Alma Yönetimi |
+| Teknoloji kararı | Python 3 · pandas · Playwright · ACP (Agent Client Protocol) |
 
-> Teknoloji serbesttir; karar Hafta 1'de şirketçe verilip buraya yazılır.
+---
 
-## Üyeler
+## Görev 3: Çok Ajanlı Tedarik ve Piyasa Riski Değerlendirme Sistemi
 
-Kendi satırınızı başlangıç rolünüzle ekleyin. Lider `PM`'dir; diğer üç üye PM'nin işe alımıyla başlangıç rollerine yerleştirilir. Roller Görev 1–3 boyunca dönem planı §1.3'e göre döner:
+- **Proje Önerisi:** [`docs/oneri.md`](docs/oneri.md)
+- **Güncel Veri Sözlüğü:** [`docs/veri-sozlugu.md`](docs/veri-sozlugu.md)
+- **Simülasyon Betiği:** [`src/veri_uret.py`](src/veri_uret.py)
+- **Örnek Sentetik Veri:** [`data/tedarik_siparisleri.csv`](data/tedarik_siparisleri.csv)
+- **Örnek Yapılandırma:** [`data/ornek_konfigurasyon.json`](data/ornek_konfigurasyon.json)
 
-- İrem Deneri — PM (lider)
-- Ceren Gözel — BE (başlangıç rolü)
-- Baki Korkmaz — FE (başlangıç rolü)
-- Serra Erdem — DQ (başlangıç rolü, veri analisti ve kalite)
+### Görev 3 Rol ve Abonelik Dağılımı
+
+| Üye | Rol | GitHub | Abonelik | Sorumluluk |
+|---|---|---|---|---|
+| **İrem Deneri** | **Çekirdek ve Arayüz (PM)** | `irem-deneri` | Mistral Vibe | ACP orkestrasyonu, ajan protokolü, arayüz ve loglama |
+| **Baki Korkmaz** | **Ajan 1** | `bakikorkmaz` | ChatGPT Plus (Codex) | Açık web veri madenciliği, Playwright tarayıcı otomasyonu |
+| **Ceren Gözel** | **Ajan 2** | `betulgzell` | Mistral Vibe | Şirket içi veri ile dış piyasa verisi birleştirme, tedarik maliyet optimizasyonu |
+| **Serra Erdem** | **Ajan 3** | `serraerdem22-droid` | Claude Pro (Claude Code) | Risk denetimi, fiyat/kur sıçrama kontrolü, geri gönderme ve nihai raporlama |
+
+---
 
 ## Klasör Yapısı
 
 | Yol | Amaç |
 |---|---|
-| `src/` | Kod: simülasyon, analiz ve görselleştirme betikleri |
+| `src/` | Kod: simülasyon, veri işleme, optimizasyon ve analiz betikleri |
 | `data/` | Üretilen veri dosyaları (`.csv`, `.json`) |
 | `visuals/` | Dışa aktarılmış grafikler (`.png`) |
-| `docs/` | `veri-sozlugu.md`, `requirements.md`, `user-manual.md` |
+| `docs/` | `oneri.md`, `veri-sozlugu.md`, `requirements.md` |
 | `tests/` | `test-cases.md`, `test-log.md` |
 | `reports/` | Haftalık sprint raporları (`report-wXX.md`) |
-| `exchange/` | Görev 3 veri değişimi (`output.csv`) |
+| `skills/` | Ajan skill tanımları (`SKILL.md`) |
