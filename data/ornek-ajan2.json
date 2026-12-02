@@ -1,0 +1,23 @@
+{
+  "mesaj_id": "m-0002",
+  "gonderen": "ajan2",
+  "alici": "ajan3",
+  "asama": "isleme",
+  "zaman": "2026-12-01T10:05:00+03:00",
+  "kaynak": "data/ornek-ajan1.json",
+  "icerik": {
+    "gecerli_kayit_sayisi": 2,
+    "ortalama_teslim_gun": 5.5,
+    "tedarikci_bazli_adet": {"T-01": 500, "T-02": 800}
+  },
+  "durum": "kabul",
+  "geri_gonderme": {
+    "mesaj_id": "m-0001",
+    "gonderen": "ajan2",
+    "alici": "ajan1",
+    "durum": "red",
+    "gerekce": "siparis_id 3 kaydında miktar negatif, kabul edilen aralık 1 ve üstü",
+    "kanit": {"alan": "miktar", "beklenen": ">= 1", "gelen": -20},
+    "zaman": "2026-12-01T10:05:00+03:00"
+  }
+}
