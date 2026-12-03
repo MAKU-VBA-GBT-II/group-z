@@ -1,0 +1,80 @@
+{
+  "mesaj_id": "msg-a2-20261203112500",
+  "gonderen": "ajan2",
+  "alici": "ajan3",
+  "asama": "teslim",
+  "durum": "onay",
+  "uretim_zamani": "2026-12-03T11:25:00+03:00",
+  "kaynak": "data/tedarik_siparisleri.csv + data/ajan1_gercek_cikti.json",
+  "referans_mesaj_id": "msg-a1-20261203111500",
+  "icerik": {
+    "ozet": {
+      "toplam_siparis_sayisi": 3,
+      "toplam_baz_maliyet_tl": 169778.26,
+      "toplam_uyarlanmis_maliyet_tl": 197415.40,
+      "doviz_maruziyet_orani": 1.0,
+      "referans_kur_usd_try": 38.7800,
+      "referans_kur_eur_try": 41.2000,
+      "maks_kur_degisim_yuzde": 12.41,
+      "maks_emtia_sapma_yuzde": 18.20,
+      "kaynak": "data/tedarik_siparisleri.csv + data/ajan1_gercek_cikti.json",
+      "uretim_zamani": "2026-12-03T11:25:00+03:00"
+    },
+    "tedarik_plani": [
+      {
+        "siparis_id": "SIP-0002",
+        "tedarikci": "Akdeniz Ticaret",
+        "onerilen_tedarikci": "Marmara Endüstri",
+        "ilgili_emtia": "Alüminyum",
+        "teslimat_limani": "Ambarlı Limanı (İstanbul)",
+        "para_birimi": "USD",
+        "miktar": 1145,
+        "birim_fiyat_tl": 70.43,
+        "piyasa_uyarlanmis_birim_fiyat_tl": 80.12,
+        "toplam_tutar_tl": 91737.40,
+        "kur_degisim_yuzde": 12.41,
+        "emtia_fiyat_sapma_yuzde": 3.5,
+        "liman_risk_katsayisi": 1.0,
+        "liman_aksama_riski": false,
+        "kaynak": "data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:25:00+03:00"
+      },
+      {
+        "siparis_id": "SIP-0003",
+        "tedarikci": "Ege Lojistik Ltd.",
+        "onerilen_tedarikci": "Trakya Paketleme",
+        "ilgili_emtia": "Plastik / Polietilen",
+        "teslimat_limani": "Alsancak Limanı (İzmir)",
+        "para_birimi": "EUR",
+        "miktar": 1112,
+        "birim_fiyat_tl": 6.36,
+        "piyasa_uyarlanmis_birim_fiyat_tl": 8.19,
+        "toplam_tutar_tl": 9107.28,
+        "kur_degisim_yuzde": 8.99,
+        "emtia_fiyat_sapma_yuzde": 18.2,
+        "liman_risk_katsayisi": 1.0,
+        "liman_aksama_riski": false,
+        "kaynak": "data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:25:00+03:00"
+      },
+      {
+        "siparis_id": "SIP-0004",
+        "tedarikci": "Trakya Paketleme",
+        "onerilen_tedarikci": "Trakya Paketleme",
+        "ilgili_emtia": "Çelik",
+        "teslimat_limani": "Mersin Uluslararası Limanı",
+        "para_birimi": "EUR",
+        "miktar": 181,
+        "birim_fiyat_tl": 453.39,
+        "piyasa_uyarlanmis_birim_fiyat_tl": 533.54,
+        "toplam_tutar_tl": 96570.72,
+        "kur_degisim_yuzde": 8.99,
+        "emtia_fiyat_sapma_yuzde": 4.2,
+        "liman_risk_katsayisi": 1.65,
+        "liman_aksama_riski": true,
+        "kaynak": "data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:25:00+03:00"
+      }
+    ]
+  }
+}

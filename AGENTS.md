@@ -17,6 +17,9 @@ Bu dosya, depodaki skill'lerin envanteridir: hangi skill nerede, ne işe yarar, 
 | dq-analiz | skills/dq-analiz/SKILL.md | Serra Erdem (DQ) | Veriden 6 metrik hesaplar, yorum + 3 gözlem + 1 öneri yazar (docs/analiz-g1.md) | `python src/analiz_g1.py` |
 | fe-gorsel | skills/fe-gorsel/SKILL.md | Baki Korkmaz (FE) | Hazır: CSV'den zaman serisi ve kırılım grafikleri üretir (visuals/) | `python src/grafik_uret.py` |
 | dq-test | skills/dq-test/SKILL.md | Serra Erdem (DQ) | Veri için test senaryoları yazar (tests/test-cases.md); sonuçlar Hafta 4'te tests/test-log.md'ye işlenir | Skill adımlarını izle |
+| ajan3-alma | skills/ajan3-alma/SKILL.md | Serra Erdem (Ajan 3) | Ajan 2 tedarik planını şema ve izlenebilirliğe (kaynak, üretim zamanı) göre doğrular; hatalıysa gerekçeli red zarfı döndürür | `python src/ajan3_denetim.py --girdi <plan.json>` |
+| ajan3-isleme | skills/ajan3-isleme/SKILL.md | Serra Erdem (Ajan 3) | Kur sıçraması (%10), emtia sapması (%15) ve liman aksama kurallarını denetler; emtia ve tedarikçi özetlerini hesaplar | `python src/ajan3_denetim.py --girdi <plan.json>` |
+| ajan3-teslim | skills/ajan3-teslim/SKILL.md | Serra Erdem (Ajan 3) | İhlal varsa gerekçeli red zarfı; yoksa onay JSON ve her sayı için kaynak/zaman damgalı Markdown raporu üretir | `python src/ajan3_denetim.py --girdi <plan.json> --cikti <cikti.json> --rapor <rapor.md>` |
 
 ## Güncelleme kuralı
 Yeni bir skill commit'lendiğinde ilgili satır güncellenir. Bu dosyadan PM sorumludur.

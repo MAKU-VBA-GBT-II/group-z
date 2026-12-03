@@ -51,11 +51,14 @@ def plan_girdisini_dogrula(veri: Any, kaynak_yol: str) -> tuple[bool, dict[str, 
             kaynak_yol,
         )
 
-    mesaj_id = str(veri.get("mesaj_id") or "")
+    mesaj_id = str(veri.get("mesaj_id") or "").strip()
     sorunlar: list[dict[str, Any]] = []
 
-    if veri.get("durum") != "onay":
-        sorunlar.append({"alan": "durum", "beklenen": "onay", "gelen": veri.get("durum")})
+    if not mesaj_id:
+        sorunlar.append({"alan": "mesaj_id", "beklenen": "dolu mesaj kimliği", "gelen": veri.get("mesaj_id")})
+
+    if veri.get("durum") not in ("onay", "kabul"):
+        sorunlar.append({"alan": "durum", "beklenen": "onay veya kabul", "gelen": veri.get("durum")})
 
     icerik = veri.get("icerik")
     if not isinstance(icerik, dict):
@@ -165,15 +168,23 @@ def denetim_calistir(
         )
         return red_zarfi_olustur(veri["mesaj_id"], gerekce, ihlal_listesi, kaynak_yol)
 
-    emtia_dagilimi: dict[str, dict[str, Any]] = defaultdict(lambda: {"adet": 0, "toplam_tl": 0.0})
+    emtia_dagilimi: dict[str, dict[str, Any]] = defaultdict(
+        lambda: {"adet": 0, "toplam_tl": 0.0, "kaynaklar": set(), "zamanlar": set()}
+    )
     tedarikci_dagilimi: dict[str, int] = defaultdict(int)
+    tedarikci_iz: dict[str, dict[str, set[str]]] = defaultdict(lambda: {"kaynaklar": set(), "zamanlar": set()})
     kaynaklar = set()
 
     for satir in plan:
         e = satir["ilgili_emtia"]
         emtia_dagilimi[e]["adet"] += 1
         emtia_dagilimi[e]["toplam_tl"] += float(satir["toplam_tutar_tl"])
-        tedarikci_dagilimi[satir["onerilen_tedarikci"]] += 1
+        emtia_dagilimi[e]["kaynaklar"].add(str(satir["kaynak"]))
+        emtia_dagilimi[e]["zamanlar"].add(str(satir["uretim_zamani"]))
+        ted = satir["onerilen_tedarikci"]
+        tedarikci_dagilimi[ted] += 1
+        tedarikci_iz[ted]["kaynaklar"].add(str(satir["kaynak"]))
+        tedarikci_iz[ted]["zamanlar"].add(str(satir["uretim_zamani"]))
         kaynaklar.add(satir["kaynak"])
 
     uretim_zamani = simdi_iso()
@@ -197,10 +208,22 @@ def denetim_calistir(
             "risk_durumu": "Düşük / Kabul Edilebilir",
             "ozet": ozet,
             "emtia_ozeti": {
-                k: {"adet": v["adet"], "toplam_tl": round(v["toplam_tl"], 2)}
+                k: {
+                    "adet": v["adet"],
+                    "toplam_tl": round(v["toplam_tl"], 2),
+                    "kaynak": ", ".join(sorted(v["kaynaklar"])),
+                    "uretim_zamani": max(v["zamanlar"]),
+                }
                 for k, v in sorted(emtia_dagilimi.items())
             },
             "onerilen_tedarikci_dagilimi": dict(sorted(tedarikci_dagilimi.items())),
+            "onerilen_tedarikci_iz": {
+                k: {
+                    "kaynak": ", ".join(sorted(v["kaynaklar"])),
+                    "uretim_zamani": max(v["zamanlar"]),
+                }
+                for k, v in sorted(tedarikci_iz.items())
+            },
             "kaynak": ozet["kaynak"],
             "uretim_zamani": uretim_zamani,
         },
@@ -211,51 +234,64 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
     sonuc = onay_cikti["sonuc"]
     ozet = sonuc["ozet"]
     kurallar = onay_cikti["denetim_kurallari"]
+    ozet_kaynak = ozet["kaynak"]
+    ozet_zaman = ozet["uretim_zamani"]
+    rapor_kaynak = onay_cikti["kaynak"]
+    rapor_zaman = onay_cikti["uretim_zamani"]
+    tedarikci_iz = sonuc.get("onerilen_tedarikci_iz", {})
+
     satirlar = [
         "# Yönetici Tedarik Risk Denetim Raporu (Ajan 3)",
         "",
         f"- **Rapor Kimliği:** `{onay_cikti['mesaj_id']}`",
         f"- **Referans Plan:** `{onay_cikti['referans_mesaj_id']}`",
         f"- **Denetim Durumu:** **ONAYLANDI** ({sonuc['risk_durumu']})",
-        f"- **Üretim Zamanı:** `{onay_cikti['uretim_zamani']}`",
-        f"- **Veri Kaynağı:** `{sonuc['kaynak']}`",
+        f"- **Üretim Zamanı:** `{rapor_zaman}`",
+        f"- **Veri Kaynağı:** `{sonuc['kaynak']}` (Denetim girdisi: `{rapor_kaynak}`)",
         "",
         "## 1. Maliyet ve Kur Maruziyeti Özeti",
         "",
-        "| Gösterge | Değer |",
-        "|---|---|",
-        f"| Denetlenen Sipariş Sayısı | {sonuc['toplam_denetlenen_siparis']} |",
-        f"| Baz Maliyet Toplamı (TL) | {ozet['toplam_baz_maliyet_tl']:,.2f} TL |",
-        f"| Piyasa Uyarlanmış Maliyet (TL) | {ozet['toplam_uyarlanmis_maliyet_tl']:,.2f} TL |",
-        f"| Döviz Maruziyet Oranı | %{ozet['doviz_maruziyet_orani'] * 100:.2f} |",
-        f"| Referans USD/TRY · EUR/TRY | {ozet['referans_kur_usd_try']} · {ozet['referans_kur_eur_try']} |",
-        f"| Maks. Kur Değişimi (Eşik: ±%{kurallar['kur_sicrama_esik_yuzde']}) | %{ozet['maks_kur_degisim_yuzde']} |",
-        f"| Maks. Emtia Sapması (Eşik: ±%{kurallar['emtia_sapma_esik_yuzde']}) | %{ozet['maks_emtia_sapma_yuzde']} |",
+        "| Gösterge | Değer | Kaynak | Zaman |",
+        "|---|---|---|---|",
+        f"| Denetlenen Sipariş Sayısı | {sonuc['toplam_denetlenen_siparis']} | `{rapor_kaynak}` | `{rapor_zaman}` |",
+        f"| Baz Maliyet Toplamı (TL) | {ozet['toplam_baz_maliyet_tl']:,.2f} TL | `{ozet_kaynak}` | `{ozet_zaman}` |",
+        f"| Piyasa Uyarlanmış Maliyet (TL) | {ozet['toplam_uyarlanmis_maliyet_tl']:,.2f} TL | `{ozet_kaynak}` | `{ozet_zaman}` |",
+        f"| Döviz Maruziyet Oranı | %{ozet['doviz_maruziyet_orani'] * 100:.2f} | `{ozet_kaynak}` | `{ozet_zaman}` |",
+        f"| Referans USD/TRY · EUR/TRY | {ozet['referans_kur_usd_try']} · {ozet['referans_kur_eur_try']} | `{ozet_kaynak}` | `{ozet_zaman}` |",
+        f"| Maks. Kur Değişimi (Eşik: ±%{kurallar['kur_sicrama_esik_yuzde']}) | %{ozet['maks_kur_degisim_yuzde']} | `{rapor_kaynak}` | `{rapor_zaman}` |",
+        f"| Maks. Emtia Sapması (Eşik: ±%{kurallar['emtia_sapma_esik_yuzde']}) | %{ozet['maks_emtia_sapma_yuzde']} | `{rapor_kaynak}` | `{rapor_zaman}` |",
         "",
         "## 2. Emtia Bazlı Harcama Dağılımı",
         "",
-        "| Emtia | Sipariş Adedi | Uyarlanmış Toplam (TL) |",
-        "|---|---:|---:|",
+        "| Emtia | Sipariş Adedi | Uyarlanmış Toplam (TL) | Kaynak | Zaman |",
+        "|---|---:|---:|---|---|",
     ]
     for emtia, bilgi in sonuc["emtia_ozeti"].items():
-        satirlar.append(f"| {emtia} | {bilgi['adet']} | {bilgi['toplam_tl']:,.2f} |")
+        e_kaynak = bilgi.get("kaynak", ozet_kaynak)
+        e_zaman = bilgi.get("uretim_zamani", ozet_zaman)
+        satirlar.append(
+            f"| {emtia} | {bilgi['adet']} | {bilgi['toplam_tl']:,.2f} | `{e_kaynak}` | `{e_zaman}` |"
+        )
 
     satirlar.extend([
         "",
         "## 3. Önerilen Tedarikçi Tahsis Dağılımı",
         "",
-        "| Önerilen Tedarikçi | Atanan Sipariş Sayısı |",
-        "|---|---:|",
+        "| Önerilen Tedarikçi | Atanan Sipariş Sayısı | Kaynak | Zaman |",
+        "|---|---:|---|---|",
     ])
     for ted, adet in sonuc["onerilen_tedarikci_dagilimi"].items():
-        satirlar.append(f"| {ted} | {adet} |")
+        t_iz = tedarikci_iz.get(ted, {})
+        t_kaynak = t_iz.get("kaynak", ozet_kaynak)
+        t_zaman = t_iz.get("uretim_zamani", ozet_zaman)
+        satirlar.append(f"| {ted} | {adet} | `{t_kaynak}` | `{t_zaman}` |")
 
     satirlar.extend([
         "",
         "## 4. Yönetici Tavsiyesi",
         "",
-        "- Döviz kuru ve emtia sapmaları belirlenen risk eşiklerinin altında kaldığından plan satın alma onayına uygundur.",
-        "- Döviz maruziyeti yüksek kalemlerde önerilen düşük gecikmeli tedarikçilere öncelik verilmesi tavsiye edilir.",
+        f"- Döviz kuru ve emtia sapmaları belirlenen risk eşiklerinin altında kaldığından plan satın alma onayına uygundur (Kaynak: `{rapor_kaynak}`, Zaman: `{rapor_zaman}`).",
+        f"- Döviz maruziyeti yüksek kalemlerde önerilen düşük gecikmeli tedarikçilere öncelik verilmesi tavsiye edilir (Kaynak: `{ozet_kaynak}`, Zaman: `{ozet_zaman}`).",
         "",
     ])
     return "\n".join(satirlar)

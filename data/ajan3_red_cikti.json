@@ -1,0 +1,30 @@
+{
+  "mesaj_id": "red-a3-20261203113241",
+  "referans_mesaj_id": "msg-a2-20261203112500",
+  "gonderen": "ajan3",
+  "durum": "red",
+  "hedef_ajan": "ajan2",
+  "gerekce": "Risk denetim eşikleri aşıldı (3 ihlal; tetiklenen kurallar: emtia_fiyat_sapma_yuzde, kur_degisim_yuzde, liman_aksama_riski). Tedarik planı revizyon için Ajan 2'ye iade edildi.",
+  "sorunlu_alanlar": [
+    {
+      "siparis_id": "SIP-0002",
+      "alan": "kur_degisim_yuzde",
+      "beklenen": "|değer| <= %10.0",
+      "gelen": 12.41
+    },
+    {
+      "siparis_id": "SIP-0003",
+      "alan": "emtia_fiyat_sapma_yuzde",
+      "beklenen": "|değer| <= %15.0",
+      "gelen": 18.2
+    },
+    {
+      "siparis_id": "SIP-0004",
+      "alan": "liman_aksama_riski",
+      "beklenen": "false (risk_katsayisi < 1.5)",
+      "gelen": "aksama=True, katsayi=1.65"
+    }
+  ],
+  "uretim_zamani": "2026-12-03T11:32:41+03:00",
+  "kaynak": "data/ajan3_girdi_red.json"
+}
