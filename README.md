@@ -42,3 +42,46 @@ VBA II (Veri Bilimi ve Analitik) dersi kapsamındaki **veri şirketi ve çok aja
 | `tests/` | `test-cases.md`, `test-log.md` |
 | `reports/` | Haftalık sprint raporları (`report-wXX.md`) |
 | `skills/` | Ajan skill tanımları (`SKILL.md`) |
+
+---
+
+## Çekirdek ve Arayüz
+
+`src/cekirdek.py`, ayarlardan seçilen Zed ACP uyumlu yapay zekâ aracını (JSON-RPC 2.0 over stdio) alt süreç olarak başlatan istemcidir. `initialize → session/new → session/prompt` akışını yürütür, ajanın `session/update` akışını canlı gösterir, gelen `session/request_permission` izin isteklerini onay moduna göre yanıtlar ve tüm oturumu `logs/` altına JSON olarak kaydeder.
+
+### Kurulum
+
+1. Python 3.10+ kurulu olmalı.
+2. Mistral Vibe kurulumu:
+   ```
+   uv tool install mistral-vibe
+   vibe --setup
+   ```
+
+### Çalıştırma
+
+Varsayılan görevle (config.json içindeki `varsayilan_gorev`):
+
+```
+python src/cekirdek.py
+```
+
+Kendi isteminizle:
+
+```
+python src/cekirdek.py "kendi isteminiz"
+```
+
+### Aracı Değiştirme
+
+`config.json` içindeki `varsayilan_ajan` değerini değiştirin: `claude`, `vibe`, `codex`, `gemini`. Tek seferlik geçiş için `--ajan` parametresi de kullanılabilir (örn. `python src/cekirdek.py --ajan claude`).
+
+### İzin Kuralı
+
+Ajan bir araç çalıştırmak istediğinde çekirdek terminalden onay ister (`[e/h]`). `--onay-modu otomatik` verilirse tüm izin istekleri otomatik onaylanır; onay kararı oturum kaydına işlenir.
+
+### Oturum Kayıtları
+
+Her çalıştırmanın tam kaydı (olaylar, izin kararları, araç çağrıları, yanıt özeti) `logs/` klasöründe `oturum_<ajan>_<zaman>.json` dosyasına yazılır.
+
+Araç: Mistral Vibe (vibe-acp). Kod Claude (sohbet) ile üretildi.
