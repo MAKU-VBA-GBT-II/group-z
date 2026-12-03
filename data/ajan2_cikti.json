@@ -1,0 +1,43 @@
+{
+  "mesaj_id": "msg-a2-test",
+  "gonderen": "ajan2",
+  "alici": "ajan3",
+  "asama": "teslim",
+  "durum": "onay",
+  "uretim_zamani": "2026-12-03T11:13:33+03:00",
+  "kaynak": "data/tedarik_siparisleri.csv",
+  "icerik": {
+    "ozet": {
+      "toplam_siparis_sayisi": 1,
+      "toplam_baz_maliyet_tl": 10000.0,
+      "toplam_uyarlanmis_maliyet_tl": 10200.0,
+      "doviz_maruziyet_orani": 0.5,
+      "referans_kur_usd_try": 34.6,
+      "referans_kur_eur_try": 37.9,
+      "maks_kur_degisim_yuzde": 2.0,
+      "maks_emtia_sapma_yuzde": 1.5,
+      "kaynak": "data/tedarik_siparisleri.csv",
+      "uretim_zamani": "2026-12-03T11:13:33+03:00"
+    },
+    "tedarik_plani": [
+      {
+        "siparis_id": "SIP-001",
+        "tedarikci": "Anadolu Tedarik A.Ş.",
+        "onerilen_tedarikci": "Anadolu Tedarik A.Ş.",
+        "ilgili_emtia": "Çelik",
+        "teslimat_limani": "Mersin",
+        "para_birimi": "USD",
+        "miktar": 100,
+        "birim_fiyat_tl": 100.0,
+        "piyasa_uyarlanmis_birim_fiyat_tl": 102.0,
+        "toplam_tutar_tl": 10200.0,
+        "kur_degisim_yuzde": 2.0,
+        "emtia_fiyat_sapma_yuzde": 1.5,
+        "liman_risk_katsayisi": 1.0,
+        "liman_aksama_riski": false,
+        "kaynak": "data/tedarik_siparisleri.csv",
+        "uretim_zamani": "2026-12-03T11:13:33+03:00"
+      }
+    ]
+  }
+}

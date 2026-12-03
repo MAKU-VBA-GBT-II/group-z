@@ -1,0 +1,43 @@
+{
+  "mesaj_id": "msg-a3-onay-20261203111344",
+  "referans_mesaj_id": "msg-a2-test",
+  "gonderen": "ajan3",
+  "alici": "cekirdek",
+  "asama": "teslim",
+  "durum": "onay",
+  "uretim_zamani": "2026-12-03T11:13:44+03:00",
+  "kaynak": "data/ajan2_cikti.json",
+  "denetim_kurallari": {
+    "kur_sicrama_esik_yuzde": 10.0,
+    "emtia_sapma_esik_yuzde": 15.0,
+    "liman_maks_katsayi": 1.5
+  },
+  "sonuc": {
+    "toplam_denetlenen_siparis": 1,
+    "ihlal_sayisi": 0,
+    "risk_durumu": "Düşük / Kabul Edilebilir",
+    "ozet": {
+      "toplam_siparis_sayisi": 1,
+      "toplam_baz_maliyet_tl": 10000.0,
+      "toplam_uyarlanmis_maliyet_tl": 10200.0,
+      "doviz_maruziyet_orani": 0.5,
+      "referans_kur_usd_try": 34.6,
+      "referans_kur_eur_try": 37.9,
+      "maks_kur_degisim_yuzde": 2.0,
+      "maks_emtia_sapma_yuzde": 1.5,
+      "kaynak": "data/tedarik_siparisleri.csv",
+      "uretim_zamani": "2026-12-03T11:13:33+03:00"
+    },
+    "emtia_ozeti": {
+      "Çelik": {
+        "adet": 1,
+        "toplam_tl": 10200.0
+      }
+    },
+    "onerilen_tedarikci_dagilimi": {
+      "Anadolu Tedarik A.Ş.": 1
+    },
+    "kaynak": "data/tedarik_siparisleri.csv",
+    "uretim_zamani": "2026-12-03T11:13:44+03:00"
+  }
+}
