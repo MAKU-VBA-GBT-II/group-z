@@ -1,43 +1,73 @@
 {
-  "mesaj_id": "msg-a3-onay-20261203111344",
-  "referans_mesaj_id": "msg-a2-test",
+  "mesaj_id": "msg-a3-onay-20261203113240",
+  "referans_mesaj_id": "msg-a2-20261203112000",
   "gonderen": "ajan3",
   "alici": "cekirdek",
   "asama": "teslim",
   "durum": "onay",
-  "uretim_zamani": "2026-12-03T11:13:44+03:00",
-  "kaynak": "data/ajan2_cikti.json",
+  "uretim_zamani": "2026-12-03T11:32:40+03:00",
+  "kaynak": "data/ajan3_girdi_onay.json",
   "denetim_kurallari": {
     "kur_sicrama_esik_yuzde": 10.0,
     "emtia_sapma_esik_yuzde": 15.0,
     "liman_maks_katsayi": 1.5
   },
   "sonuc": {
-    "toplam_denetlenen_siparis": 1,
+    "toplam_denetlenen_siparis": 4,
     "ihlal_sayisi": 0,
     "risk_durumu": "Düşük / Kabul Edilebilir",
     "ozet": {
-      "toplam_siparis_sayisi": 1,
-      "toplam_baz_maliyet_tl": 10000.0,
-      "toplam_uyarlanmis_maliyet_tl": 10200.0,
-      "doviz_maruziyet_orani": 0.5,
-      "referans_kur_usd_try": 34.6,
-      "referans_kur_eur_try": 37.9,
-      "maks_kur_degisim_yuzde": 2.0,
-      "maks_emtia_sapma_yuzde": 1.5,
-      "kaynak": "data/tedarik_siparisleri.csv",
-      "uretim_zamani": "2026-12-03T11:13:33+03:00"
+      "toplam_siparis_sayisi": 4,
+      "toplam_baz_maliyet_tl": 203479.7,
+      "toplam_uyarlanmis_maliyet_tl": 209427.67,
+      "doviz_maruziyet_orani": 0.8384,
+      "referans_kur_usd_try": 35.42,
+      "referans_kur_eur_try": 38.65,
+      "maks_kur_degisim_yuzde": 2.67,
+      "maks_emtia_sapma_yuzde": 4.2,
+      "kaynak": "data/tedarik_siparisleri.csv + data/ajan1_gercek_cikti.json",
+      "uretim_zamani": "2026-12-03T11:20:00+03:00"
     },
     "emtia_ozeti": {
+      "Alüminyum": {
+        "adet": 1,
+        "toplam_tl": 83710.95,
+        "kaynak": "data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:20:00+03:00"
+      },
+      "Plastik / Polietilen": {
+        "adet": 2,
+        "toplam_tl": 41169.36,
+        "kaynak": "data/tedarik_siparisleri.csv + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular, data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:20:00+03:00"
+      },
       "Çelik": {
         "adet": 1,
-        "toplam_tl": 10200.0
+        "toplam_tl": 84546.91,
+        "kaynak": "data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:20:00+03:00"
       }
     },
     "onerilen_tedarikci_dagilimi": {
-      "Anadolu Tedarik A.Ş.": 1
+      "Anadolu Tedarik A.Ş.": 1,
+      "Marmara Endüstri": 1,
+      "Trakya Paketleme": 2
     },
-    "kaynak": "data/tedarik_siparisleri.csv",
-    "uretim_zamani": "2026-12-03T11:13:44+03:00"
+    "onerilen_tedarikci_iz": {
+      "Anadolu Tedarik A.Ş.": {
+        "kaynak": "data/tedarik_siparisleri.csv + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:20:00+03:00"
+      },
+      "Marmara Endüstri": {
+        "kaynak": "data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:20:00+03:00"
+      },
+      "Trakya Paketleme": {
+        "kaynak": "data/tedarik_siparisleri.csv + https://www.tcmb.gov.tr/kurlar/today.xml + https://tradingeconomics.com/commodities + https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-03T11:20:00+03:00"
+      }
+    },
+    "kaynak": "data/tedarik_siparisleri.csv + data/ajan1_gercek_cikti.json",
+    "uretim_zamani": "2026-12-03T11:32:40+03:00"
   }
 }
