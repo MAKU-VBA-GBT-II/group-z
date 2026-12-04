@@ -25,9 +25,9 @@ VBA II (Veri Bilimi ve Analitik) dersi kapsamındaki **veri şirketi ve çok aja
 | Üye | Rol | GitHub | Abonelik | Sorumluluk |
 |---|---|---|---|---|
 | **İrem Deneri** | **Çekirdek ve Arayüz (PM)** | `irem-deneri` | Mistral Vibe | ACP orkestrasyonu, ajan protokolü, arayüz ve loglama |
-| **Baki Korkmaz** | **Ajan 1** | `bakikorkmaz` | ChatGPT Plus (Codex) | Açık web veri madenciliği, Playwright tarayıcı otomasyonu |
-| **Ceren Gözel** | **Ajan 2** | `betulgzell` | Mistral Vibe | Şirket içi veri ile dış piyasa verisi birleştirme, tedarik maliyet optimizasyonu |
-| **Serra Erdem** | **Ajan 3** | `serraerdem22-droid` | Claude Pro (Claude Code) | Risk denetimi, fiyat/kur sıçrama kontrolü, geri gönderme ve nihai raporlama |
+| **Ceren Gözel** | **Ajan 1** | `cerengzell` | Mistral Vibe | Açık web veri madenciliği, Playwright tarayıcı otomasyonu |
+| **Serra Erdem** | **Ajan 2** | `serraerdem22-droid` | Claude Pro (Claude Code) | Şirket içi veri ile dış piyasa verisi birleştirme, tedarik maliyet optimizasyonu |
+| **Baki Korkmaz** | **Ajan 3** | `bakikorkmaz` | ChatGPT Plus (Codex) | Risk denetimi, fiyat/kur sıçrama kontrolü, geri gönderme ve nihai raporlama |
 
 ---
 
