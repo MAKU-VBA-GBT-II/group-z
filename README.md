@@ -84,4 +84,56 @@ Ajan bir araç çalıştırmak istediğinde çekirdek terminalden onay ister (`[
 
 Her çalıştırmanın tam kaydı (olaylar, izin kararları, araç çağrıları, yanıt özeti) `logs/` klasöründe `oturum_<ajan>_<zaman>.json` dosyasına yazılır.
 
+---
+
+## İnşa Haftası 2: Çok Ajanlı Zincir, Geri Gönderme ve Arayüz
+
+`python src/cekirdek.py` artık varsayılan olarak **üç ajanlık zinciri** çalıştırır:
+`Ajan 1 (web veri toplama) → Ajan 2 (birleştirme) → Ajan 3 (denetim)`. Eski tek ajan modu `--tek` bayrağıyla korunur.
+
+### Kurulum
+
+1. Python 3.10+ kurulu olmalı.
+2. Seçtiğin Zed ACP aracı kurulu ve `PATH`'te olmalı (bkz. `config.json > ajanlar`).
+
+### Çalıştırma
+
+```
+python src/cekirdek.py
+```
+
+Program başta iş metnini ve Zed ACP aracını sorar (boş geçerseniz `config.json` içindeki
+`varsayilan_gorev` ve `varsayilan_arac` kullanılır). Parametreli:
+
+```
+python src/cekirdek.py --is "iş metni" --arac vibe --onay-modu otomatik
+```
+
+### Arayüzde ne var
+
+1. **İş girişi ve araç seçimi** — başlangıçta iş metni + araç listesi (`config.json > arac_listesi`).
+2. **Canlı ilerleme** — `[Ajan 2/3 | tur 1 | geri gönderme 0/2]` biçiminde durum satırı ve ajanın yanıt akışı.
+3. **İzin onay ekranı** — ajan araç/komut çalıştırmak istediğinde araç adı, türü ve girdisi gösterilir; `[e/h]` ile onaylanır (`--onay-modu otomatik` hepsini onaylar).
+4. **Sonuç ekranı** — son ajan çıktısı ve özeti ekrana yazılır.
+
+### Zincir ve geri gönderme
+
+- Zincir ayarı: `config.json > ajan_zinciri` (ajan adı, skill yolları, çıktı dosyası).
+- Her koşu `runs/<oturum-id>/` klasörüne yazılır: `ajan1.json`, `ajan2.json`, `ajan3.json` ve tek birleşik kayıt **`oturum.jsonl`** (zaman damgası, ajan, ACP aracı, çağrılan komut/sayfa/betik, izin kararı, ara çıktılar — `C:\Users\<ad>` yolları, e-postalar ve token'lar maskelenir).
+- Bir ajan `durum: "red"` zarfı üretirse çekirdek zarftaki `hedef_ajan`'ı gerekçe ve `sorunlu_alanlar` ile yeniden çalıştırır.
+- Üst sınır: `config.json > max_geri_gonderme` (varsayılan 2). Sınır aşılırsa program **çökmeden durur**, son gerekçe ve zincirin son durumu gösterilir.
+- Çıktı sözleşmeye (docs/mesaj-bicimi.md) uymazsa program hangi ajanın hangi alanı ihlal ettiğini açık hata mesajıyla bildirip durur.
+
+### Birim testi
+
+Sahte (stub) ACP ajanıyla zincir ve red döngüsü testleri (sahte kayıtlar yalnızca geçici dizine yazılır):
+
+```
+python tests/test_cekirdek.py
+```
+
+### Aracı Değiştirme
+
+`config.json` içindeki `varsayilan_arac` değerini değiştirin veya başlangıç ekranından seçin: `vibe`, `claude`, `codex`, `gemini`.
+
 Araç: Mistral Vibe (vibe-acp). Kod Claude (sohbet) ile üretildi.

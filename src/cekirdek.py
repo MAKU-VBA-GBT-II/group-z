@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import arayuz
+
 
 def simdi_iso() -> str:
     """Yerel saat dilimiyle ISO 8601 zaman damgası döndürür."""
@@ -53,6 +55,7 @@ class AcpCekirdek:
         ajan_adi: str,
         onay_modu: str = "sor",
         zaman_asimi_sn: int = 180,
+        olay_dinleyici: Any = None,
     ) -> None:
         self.kok_dizin = kok_dizin.resolve()
         self.komut = komut
@@ -60,6 +63,8 @@ class AcpCekirdek:
         self.ajan_adi = ajan_adi
         self.onay_modu = onay_modu
         self.zaman_asimi_sn = zaman_asimi_sn
+        # Zincir modunda birleşik oturum kaydına (oturum.jsonl) olay yazan geri çağrı.
+        self.olay_dinleyici = olay_dinleyici
 
         self._proc: subprocess.Popen[str] | None = None
         self._id_sayac = 0
@@ -88,6 +93,13 @@ class AcpCekirdek:
         self.kayit["olaylar"].append(
             {"zaman": simdi_iso(), "tur": tur, "detay": detay}
         )
+
+    def _dinleyici_bildir(self, olay: dict[str, Any]) -> None:
+        if self.olay_dinleyici is not None:
+            try:
+                self.olay_dinleyici(olay)
+            except Exception:
+                pass
 
     def _komut_coz(self) -> list[str]:
         cozulen = shutil.which(self.komut)
@@ -235,6 +247,10 @@ class AcpCekirdek:
                 "girdi": guncelleme.get("rawInput"),
             }
             self.kayit["arac_cagrilari"].append(bilgi)
+            self._dinleyici_bildir(
+                {"olay": "arac_cagrisi", "ajan": self.ajan_adi, "arac": bilgi["baslik"] or bilgi["kategori"],
+                 "tur": bilgi["tur"], "girdi": bilgi["girdi"], "durum": bilgi["durum"]}
+            )
             print(
                 f"\n[ARAÇ | {bilgi['zaman']}] {bilgi['baslik'] or bilgi['kategori'] or tur} "
                 f"-> durum={bilgi['durum']}",
@@ -261,6 +277,7 @@ class AcpCekirdek:
 
         print(f"\n\n[İZİN İSTEĞİ | {simdi_iso()}]")
         print(f"  Araç  : {baslik}")
+        print(f"  Tür   : {arac.get('kind', 'bilinmiyor')}")
         if girdi:
             print(f"  Girdi : {json.dumps(girdi, ensure_ascii=False)}")
 
@@ -280,6 +297,10 @@ class AcpCekirdek:
                 "onaylandi": izin_ver,
                 "sonuc": outcome,
             }
+        )
+        self._dinleyici_bildir(
+            {"olay": "izin", "ajan": self.ajan_adi, "arac": baslik, "tur": arac.get("kind"),
+             "girdi": girdi, "karar": "onaylandi" if izin_ver else "reddedildi"}
         )
         self._gonder({"jsonrpc": "2.0", "id": req_id, "result": {"outcome": outcome}})
 
@@ -311,6 +332,9 @@ class AcpCekirdek:
                 self._terminaller[tid] = {"proc": p, "cikti": ""}
                 self.kayit["arac_cagrilari"].append(
                     {"zaman": simdi_iso(), "tur": "terminal/create", "komut": cmd, "terminalId": tid}
+                )
+                self._dinleyici_bildir(
+                    {"olay": "terminal", "ajan": self.ajan_adi, "komut": cmd, "cwd": str(cwd)}
                 )
                 sonuc = {"terminalId": tid}
             elif method == "terminal/output":
@@ -434,24 +458,337 @@ def log_kaydet(kayit: dict[str, Any], log_dizini: Path) -> Path:
     return hedef
 
 
+# ---------------------------------------------------------------------------
+# İnşa Haftası 2: maskeleme, sözleşme doğrulama ve zincir orkestratörü
+# ---------------------------------------------------------------------------
+
+import re  # noqa: E402
+
+
+_MASKE_DESENLERI = [
+    (re.compile(r"[A-Za-z]:\\Users\\[^\\/\s\"']+"), r"C:\\Users\\***"),
+    (re.compile(r"/[ch]/Users/[^/\s\"']+"), "/c/Users/***"),
+    (re.compile(r"/home/[^/\s\"']+"), "/home/***"),
+    (re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"), "***@***"),
+    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]+"), r"\1***"),
+    (
+        re.compile(r"(?i)((?:token|api[_-]?key|sifre|password|authorization|user_?id|organization_?id)(\s*[:=]\s*)\"?)[^,\s\"'}]+"),
+        r"\1\2***",
+    ),
+]
+
+
+def maskele(metin: str) -> str:
+    """Kayıt metninden kullanıcı yolları, e-posta, token ve kimlik bilgilerini maskeler."""
+    sonuc = metin
+    for desen, yerine in _MASKE_DESENLERI:
+        sonuc = desen.sub(yerine, sonuc)
+    return sonuc
+
+
+_ZARF_ZORUNLU = ["mesaj_id", "gonderen", "alici", "asama", "zaman", "kaynak", "icerik", "durum"]
+_RED_ZORUNLU = ["mesaj_id", "gonderen", "alici", "durum", "hedef_ajan", "gerekce", "sorunlu_alanlar", "zaman"]
+
+
+def cikti_dogrula(cikti_yolu: Path, beklenen_ajan: str) -> str | None:
+    """Ajan çıktısını docs/mesaj-bicimi.md sözleşmesine göre denetler.
+
+    Uyumsuzlukta hangi alanın neden uymadığını açıklayan hata metni döndürür;
+    çıktı uyumluysa None döndürür.
+    """
+    ajan_etiketi = f"Ajan '{beklenen_ajan}' çıktısı ({cikti_yolu})"
+    if not cikti_yolu.exists():
+        return f"{ajan_etiketi}: dosya oluşturulmadı — ajan çıktı yazmadan bitti (zorunlu alan: dosya)"
+    try:
+        veri = json.loads(cikti_yolu.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        return f"{ajan_etiketi}: JSON okunamadı ({exc}) — zorunlu alan: geçerli JSON"
+    if not isinstance(veri, dict):
+        return f"{ajan_etiketi}: kök bir JSON nesnesi değil (gelen: {type(veri).__name__})"
+
+    durum = veri.get("durum")
+    if durum not in ("kabul", "red"):
+        return f"{ajan_etiketi}: durum alanı sözleşmeye uymuyor (beklenen: 'kabul' veya 'red', gelen: {durum!r})"
+
+    zorunlu = _RED_ZORUNLU if durum == "red" else _ZARF_ZORUNLU
+    eksik = [alan for alan in zorunlu if veri.get(alan) in (None, "", [], {})]
+    if eksik:
+        return f"{ajan_etiketi}: zorunlu alanlar boş veya eksik: {', '.join(eksik)}"
+
+    if veri.get("gonderen") != beklenen_ajan:
+        return (
+            f"{ajan_etiketi}: gonderen alanı uymuyor "
+            f"(beklenen: '{beklenen_ajan}', gelen: {veri.get('gonderen')!r})"
+        )
+
+    if durum == "red":
+        hedef = veri.get("hedef_ajan")
+        if hedef not in ("ajan1", "ajan2", "ajan3"):
+            return (
+                f"{ajan_etiketi}: hedef_ajan alanı uymuyor "
+                f"(beklenen: 'ajan1'|'ajan2'|'ajan3', gelen: {hedef!r})"
+            )
+        if not isinstance(veri.get("sorunlu_alanlar"), list):
+            return f"{ajan_etiketi}: sorunlu_alanlar bir liste olmalı (gelen: {veri.get('sorunlu_alanlar')!r})"
+    else:
+        if not isinstance(veri.get("icerik"), dict):
+            return f"{ajan_etiketi}: icerik bir JSON nesnesi olmalı (gelen: {veri.get('icerik')!r})"
+
+    return None
+
+
+def zincir_promptu_olustur(
+    ajan_adi: str,
+    skill_yollari: list[str],
+    is_metni: str,
+    girdi_yolu: str | None,
+    cikti_yolu: str,
+    tur: int,
+    red_verisi: dict[str, Any] | None,
+) -> str:
+    """Ajana ACP session/prompt ile gönderilen görev metnini kurar."""
+    satirlar = [
+        f"AJAN_ADIN: {ajan_adi}",
+        f"TUR: {tur}",
+        f"CIKTI_DOSYASI: {cikti_yolu}",
+        f"SKILL_DOSYALARI: {', '.join(skill_yollari) if skill_yollari else 'yok'}",
+        "",
+        "Sen bir çok ajanlı veri hattındaki tek bir ajansın. Şu adımları izle:",
+        f"1) Şu dosyaları oku ve talimatlarını birebir izle: {', '.join(skill_yollari) if skill_yollari else '(skill yok, betik talimatlarını izle)'}",
+        "2) docs/mesaj-bicimi.md şemasına uygun JSON üret.",
+        f"3) Çıktıyı MUTLAKA şu dosyaya yaz: {cikti_yolu}",
+        "",
+        f"GÖREV: {is_metni}",
+        f"GİRDİ: {girdi_yolu if girdi_yolu else '(girdi yok; ilk ajan sensin)'}",
+        "",
+        "ÇIKTI SÖZLEŞMESİ (zorunlu):",
+        '- durum "kabul" için zorunlu alanlar: mesaj_id, gonderen, alici, asama, zaman (ISO 8601), kaynak, icerik (nesne), durum',
+        f'- gonderen değeri "{ajan_adi}" olmalı.',
+        '- durum "red" için zorunlu alanlar: mesaj_id, gonderen, alici, durum="red", hedef_ajan ("ajan1"|"ajan2"|"ajan3"), gerekce (somut ve ölçülebilir), sorunlu_alanlar (liste: alan/beklenen/gelen), zaman',
+        "- Gerekçesiz red geçersizdir.",
+    ]
+    if red_verisi is not None:
+        satirlar += [
+            "",
+            "GERİ GÖNDERME DÜZELTMESİ: İş sana bir denetçi ajan tarafından red edildi.",
+            f"RED gerekçesi: {red_verisi.get('gerekce')}",
+            f"RED sorunlu alanlar: {json.dumps(red_verisi.get('sorunlu_alanlar'), ensure_ascii=False)}",
+            "Bu sorunları gidererek çıktıyı yeniden üret.",
+        ]
+    return "\n".join(satirlar)
+
+
+class ZincirOrkestrator:
+    """Ajan 1 -> Ajan 2 -> Ajan 3 zincirini Zed ACP ile sırayla çalıştırır.
+
+    - Her ajan için ayrı ACP oturumu (alt süreç) açar; çıktıyı runs/<oturum-id>/ altına alır.
+    - Red zarfında hedef ajanı gerekçeyle yeniden çalıştırır; üst sınırı ayardan alır.
+    - Tüm araç izlerini runs/<oturum-id>/oturum.jsonl tek kayıtta toplar (maskeli).
+    """
+
+    def __init__(
+        self,
+        kok_dizin: Path,
+        ayar: dict[str, Any],
+        is_metni: str,
+        arac_key: str,
+        onay_modu: str | None = None,
+    ) -> None:
+        self.kok = kok_dizin.resolve()
+        self.ayar = ayar
+        self.is_metni = is_metni
+        self.arac_key = arac_key
+        self.onay_modu = onay_modu or ayar.get("onay_modu", "sor")
+        self.max_geri = int(ayar.get("max_geri_gonderme", 2))
+        self.zincir: list[dict[str, Any]] = ayar["ajan_zinciri"]
+        self.oturum_id = f"kosu-{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        kosu_dizini = self.kok / ayar.get("kosu_dizini", "runs")
+        self.oturum_dizini = kosu_dizini / self.oturum_id
+        self.jsonl_yolu = self.oturum_dizini / "oturum.jsonl"
+        self._jsonl_kilit = threading.Lock()
+        self.adlar = [z["ad"] for z in self.zincir]
+
+    # -- birleşik kayıt ----------------------------------------------------
+    def log(self, olay: dict[str, Any]) -> None:
+        olay.setdefault("zaman", simdi_iso())
+        olay.setdefault("oturum_id", self.oturum_id)
+        self.oturum_dizini.mkdir(parents=True, exist_ok=True)
+        satir = maskele(json.dumps(olay, ensure_ascii=False))
+        with self._jsonl_kilit:
+            with open(self.jsonl_yolu, "a", encoding="utf-8") as f:
+                f.write(satir + "\n")
+
+    def _ajan_olay_dinleyici(self, ajan_adi: str, durum_bilgisi: dict[str, int]):
+        def dinle(olay: dict[str, Any]) -> None:
+            self.log({**olay, "ajan": ajan_adi, **durum_bilgisi})
+        return dinle
+
+    def _goreli_yol(self, yol: Path) -> str:
+        """Depo içindeyse göreli, dışındaysa (test geçici dizinleri) mutlak yol döndürür."""
+        try:
+            return yol.resolve().relative_to(self.kok).as_posix()
+        except ValueError:
+            return yol.resolve().as_posix()
+
+    # -- zincir --------------------------------------------------------------
+    def calistir(self) -> dict[str, Any]:
+        """Zinciri yürütür; sonucu {'durum', 'mesaj', 'cikti', ...} olarak döndürür."""
+        arac_ayar = self.ayar["ajanlar"][self.arac_key]
+        self.log({"olay": "kosu_basladi", "is": self.is_metni, "arac": self.arac_key,
+                  "onay_modu": self.onay_modu, "max_geri_gonderme": self.max_geri})
+        print(f"[ÇEKİRDEK] Oturum: runs/{self.oturum_id} | araç: {self.arac_key} | üst sınır: {self.max_geri}")
+
+        sira = 0
+        denemeler: dict[str, int] = {ad: 0 for ad in self.adlar}
+        geri_sayac = 0
+        girdi_yolu: str | None = None
+        red_verisi: dict[str, Any] | None = None
+        son_cikti: Path | None = None
+
+        try:
+            while sira < len(self.zincir):
+                ajan = self.zincir[sira]
+                ad = ajan["ad"]
+                denemeler[ad] += 1
+                durum_bilgisi = {"tur": denemeler[ad], "geri_gonderme": geri_sayac}
+
+                arayuz.ilerleme_yaz(ad, sira + 1, len(self.zincir), denemeler[ad], geri_sayac, self.max_geri)
+                if red_verisi is not None:
+                    arayuz.red_bilgisi_yaz(red_verisi)
+
+                cikti_yolu = self.oturum_dizini / ajan.get("cikti", f"{ad}.json")
+                gorev = zincir_promptu_olustur(
+                    ad,
+                    ajan.get("skill") or [],
+                    self.is_metni,
+                    girdi_yolu,
+                    self._goreli_yol(cikti_yolu),
+                    denemeler[ad],
+                    red_verisi,
+                )
+
+                cekirdek = AcpCekirdek(
+                    kok_dizin=self.kok,
+                    komut=arac_ayar["komut"],
+                    argumanlar=arac_ayar.get("argumanlar", []),
+                    ajan_adi=ad,
+                    onay_modu=self.onay_modu,
+                    zaman_asimi_sn=int(self.ayar.get("zaman_asimi_sn", 180)),
+                    olay_dinleyici=self._ajan_olay_dinleyici(ad, durum_bilgisi),
+                )
+                try:
+                    kayit = cekirdek.calistir(gorev)
+                    log_yolu = log_kaydet(kayit, self.kok / self.ayar.get("oturum_kayit_dizini", "logs"))
+                    self.log({"olay": "ajan_kayit", "ajan": ad, "kayit_yolu": log_yolu.name,
+                              "durum": kayit.get("durum")})
+                except Exception as exc:
+                    self.log({"olay": "ajan_hatasi", "ajan": ad, "hata": str(exc)})
+                    return {"durum": "hata", "mesaj": f"Ajan '{ad}' ACP oturumu başarısız: {exc}",
+                            "cikti": cikti_yolu, "oturum_dizini": self.oturum_dizini}
+
+                hata = cikti_dogrula(cikti_yolu, ad)
+                if hata is not None:
+                    self.log({"olay": "sozlesme_hatasi", "ajan": ad, "mesaj": hata})
+                    return {"durum": "sozlesme_hatasi", "mesaj": f"[SÖZLEŞME HATASI] {hata}",
+                            "cikti": cikti_yolu, "oturum_dizini": self.oturum_dizini}
+
+                veri = json.loads(cikti_yolu.read_text(encoding="utf-8"))
+                son_cikti = cikti_yolu
+                self.log({"olay": "ajan_cikti", "ajan": ad, "cikti": self._goreli_yol(cikti_yolu),
+                          "durum": veri.get("durum")})
+
+                if veri.get("durum") == "red":
+                    if geri_sayac >= self.max_geri:
+                        mesaj = (
+                            f"[ÜST SINIR] Geri gönderme üst sınırına ulaşıldı ({self.max_geri} tur) ve "
+                            f"'{ad}' işi yine red etti. Program çökmeden durduruldu.\n"
+                            f"  Son gerekçe: {veri.get('gerekce')}\n"
+                            f"  Son durum   : zincir '{ad}' çıktısında kaldı "
+                            f"(tur {denemeler[ad]}, geri gönderme {geri_sayac}/{self.max_geri}).\n"
+                            f"  Çıktılar    : {self.oturum_dizini}"
+                        )
+                        self.log({"olay": "ust_sinir_durusu", "ajan": ad, "gerekce": veri.get("gerekce"),
+                                  "tur": denemeler[ad], "geri_gonderme": geri_sayac})
+                        return {"durum": "ust_sinir_asildi", "mesaj": mesaj, "cikti": cikti_yolu,
+                                "oturum_dizini": self.oturum_dizini}
+                    geri_sayac += 1
+                    hedef = veri.get("hedef_ajan")
+                    if hedef not in self.adlar:
+                        mesaj = (
+                            f"[YÖNLENDİRME HATASI] '{ad}' red zarfındaki hedef_ajan zincirde yok: {hedef!r}. "
+                            f"Zincir durduruldu (çökmedi)."
+                        )
+                        self.log({"olay": "hedef_ajan_hatasi", "ajan": ad, "hedef_ajan": hedef})
+                        return {"durum": "yönlendirme_hatasi", "mesaj": mesaj, "cikti": cikti_yolu,
+                                "oturum_dizini": self.oturum_dizini}
+                    sira = self.adlar.index(hedef)
+                    red_verisi = veri
+                    girdi_yolu = None if hedef == self.adlar[0] else girdi_yolu
+                    continue
+
+                red_verisi = None
+                girdi_yolu = self._goreli_yol(cikti_yolu)
+                sira += 1
+
+            sonuc_veri = json.loads(son_cikti.read_text(encoding="utf-8")) if son_cikti else {}
+            self.log({"olay": "kosu_tamamlandi", "cikti": str(son_cikti)})
+            return {"durum": "tamamlandi", "mesaj": "Zincir uçtan uca tamamlandı.",
+                    "cikti": son_cikti, "veri": sonuc_veri, "oturum_dizini": self.oturum_dizini,
+                    "geri_gonderme": geri_sayac}
+        finally:
+            self.log({"olay": "kosu_sonlandi", "zaman": simdi_iso()})
+
+
 def main() -> int:
     kok = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Grup Z Çekirdek (Zed ACP Orkestratörü)")
     parser.add_argument("--config", default=str(kok / "config.json"), help="Ayar dosyası yolu")
-    parser.add_argument("--ajan", default=None, help="config.json içindeki ajan anahtarı (claude, vibe, codex, gemini)")
-    parser.add_argument("--gorev", default=None, help="Ajana verilecek görev metni")
+    parser.add_argument("--ajan", "--arac", dest="ajan", default=None,
+                        help="config.json içindeki araç anahtarı (vibe, claude, codex, gemini)")
+    parser.add_argument("--is", "--gorev", dest="gorev", default=None, help="Ajana verilecek iş metni")
     parser.add_argument("--onay-modu", choices=["sor", "otomatik"], default=None, help="İzin onay modu")
+    parser.add_argument("--tek", action="store_true",
+                        help="Eski tek ajan modu (zincir yerine yalnızca bir ACP oturumu)")
     args = parser.parse_args()
 
     ayar = ayar_yukle(Path(args.config))
-    ajan_key = args.ajan or ayar["varsayilan_ajan"]
+    onay_modu = args.onay_modu or ayar.get("onay_modu", "sor")
+
+    if args.tek:
+        return _tek_ajan_kos(kok, ayar, args, onay_modu)
+
+    # Zincir modu: etkileşimli girdi yalnızca parametre verilmediğinde sorulur.
+    gorev = args.gorev
+    arac_key = args.ajan
+    if gorev is None and sys.stdin.isatty():
+        import arayuz as arayuz_modul
+        gorev = arayuz_modul.is_girisi(ayar)
+        arac_key = arayuz_modul.arac_secimi(ayar)
+    gorev = gorev or ayar.get("varsayilan_gorev", "")
+    arac_key = arac_key or ayar.get("varsayilan_arac") or ayar.get("varsayilan_ajan")
+
+    if arac_key not in ayar["ajanlar"]:
+        print(f"[HATA] Tanımsız araç: {arac_key}. Seçenekler: {list(ayar['ajanlar'].keys())}")
+        return 1
+
+    zincir = ZincirOrkestrator(kok, ayar, gorev, arac_key, onay_modu)
+    sonuc = zincir.calistir()
+    print(sonuc["mesaj"])
+    if sonuc["durum"] == "tamamlandi" and isinstance(sonuc.get("veri"), dict):
+        arayuz.sonuc_goster(sonuc["cikti"], sonuc["veri"])
+    print(f"[ÇEKİRDEK] Birleşik oturum kaydı -> {zincir.jsonl_yolu}")
+    return 0 if sonuc["durum"] == "tamamlandi" else 1
+
+
+def _tek_ajan_kos(kok: Path, ayar: dict[str, Any], args: argparse.Namespace, onay_modu: str) -> int:
+    """Eski davranış: tek ajanlık ACP oturumu (IH1 iskeleti, geriye uyum için korunur)."""
+    ajan_key = args.ajan or ayar.get("varsayilan_ajan")
     if ajan_key not in ayar["ajanlar"]:
         print(f"[HATA] Tanımsız ajan: {ajan_key}. Seçenekler: {list(ayar['ajanlar'].keys())}")
         return 1
 
     ajan_ayar = ayar["ajanlar"][ajan_key]
-    gorev = args.gorev or ayar["varsayilan_gorev"]
-    onay_modu = args.onay_modu or ayar.get("onay_modu", "sor")
+    gorev = args.gorev or ayar.get("varsayilan_gorev", "")
     log_dizini = kok / ayar.get("oturum_kayit_dizini", "logs")
 
     cekirdek = AcpCekirdek(
