@@ -1,0 +1,36 @@
+{
+  "mesaj_id": "msg-a2-001",
+  "gonderen": "ajan2",
+  "alici": "ajan3",
+  "asama": "isleme",
+  "zaman": "2026-12-05T10:00:00+03:00",
+  "kaynak": "data/tedarik_siparisleri.csv",
+  "durum": "onay",
+  "icerik": {
+    "ozet": {
+      "kaynak": "data/tedarik_siparisleri.csv",
+      "uretim_zamani": "2026-12-05T10:00:00+03:00",
+      "toplam_baz_maliyet_tl": 1000000.0,
+      "toplam_uyarlanmis_maliyet_tl": 1050000.0,
+      "doviz_maruziyet_orani": 0.35,
+      "referans_kur_usd_try": 35.5,
+      "referans_kur_eur_try": 37.2,
+      "maks_kur_degisim_yuzde": 2.5,
+      "maks_emtia_sapma_yuzde": 4.1
+    },
+    "tedarik_plani": [
+      {
+        "siparis_id": "SIP-001",
+        "kaynak": "data/tedarik_siparisleri.csv",
+        "uretim_zamani": "2026-12-05T10:00:00+03:00",
+        "ilgili_emtia": "Çelik",
+        "toplam_tutar_tl": 250000.0,
+        "onerilen_tedarikci": "Demir A.Ş.",
+        "kur_degisim_yuzde": 1.2,
+        "emtia_fiyat_sapma_yuzde": 2.0,
+        "liman_risk_katsayisi": 1.0,
+        "liman_aksama_riski": false
+      }
+    ]
+  }
+}
