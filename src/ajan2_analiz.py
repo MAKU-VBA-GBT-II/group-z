@@ -75,21 +75,22 @@ def piyasa_girdisini_dogrula(
         )
 
     mesaj_id = str(veri.get("mesaj_id") or "")
-    for alan in ("mesaj_id", "gonderen", "alici", "durum", "uretim_zamani", "icerik"):
+    zaman_degeri = veri.get("zaman") or veri.get("uretim_zamani")
+    for alan in ("mesaj_id", "gonderen", "alici", "durum", "icerik"):
         if alan not in veri or veri[alan] in (None, ""):
             sorunlar.append({"alan": alan, "beklenen": "dolu zorunlu alan", "gelen": veri.get(alan)})
 
     if veri.get("durum") not in ("onay", "kabul"):
         sorunlar.append({"alan": "durum", "beklenen": "kabul veya onay", "gelen": veri.get("durum")})
 
-    uretim_dt = iso_ayristir(veri.get("uretim_zamani"))
+    uretim_dt = iso_ayristir(zaman_degeri)
     simdi = referans_zaman or datetime.now().astimezone()
     if uretim_dt is None:
         sorunlar.append(
             {
                 "alan": "uretim_zamani",
                 "beklenen": "ISO 8601 tarih-saat",
-                "gelen": veri.get("uretim_zamani"),
+                "gelen": zaman_degeri,
             }
         )
     else:
@@ -99,7 +100,7 @@ def piyasa_girdisini_dogrula(
                 {
                     "alan": "uretim_zamani",
                     "beklenen": f"<= {max_yas_saat} saatlik güncel veri",
-                    "gelen": f"{veri.get('uretim_zamani')} ({yas_saat:.1f} saat önce)",
+                    "gelen": f"{zaman_degeri} ({yas_saat:.1f} saat önce)",
                 }
             )
 
