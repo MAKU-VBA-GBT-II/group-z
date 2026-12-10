@@ -1,36 +1,37 @@
 # Mesaj Biçimi (Ajanlar Arası Şema)
 
-Sürüm: 1.0 · Hazırlayan: İrem Deneri (PM) · Sektör: Tedarik
+Sürüm: 1.1 · Hazırlayan: İrem Deneri (PM) · Sektör: Tedarik
+Güncelleme: Duyuru 12 uyumluluğu (Ajan 3 Red Zarfı ve Onay Akışı)
 
 ## Amaç
-Ajan 1 → Ajan 2 → Ajan 3 zincirinde ara dosyaların ortak biçimi. Her ajan bir önceki ajanın çıktısını bu şemaya göre okur, kendi çıktısını bu şemaya göre yazar.
+Ajan 1 → Ajan 2 → Ajan 3 zincirinde ara dosyaların ortak biçimi.
 
 ## Mesaj şeması (JSON)
 | Alan | Tip | Zorunlu | Açıklama |
 |---|---|---|---|
 | mesaj_id | metin | evet | Benzersiz kimlik, örn. `m-0001` |
 | gonderen | metin | evet | `ajan1`, `ajan2` veya `ajan3` |
-| alici | metin | evet | Bir sonraki ajan |
+| alici | metin | evet | Bir sonraki ajan (Ajan 3 onayında `kullanici`) |
 | asama | metin | evet | `alma`, `isleme` veya `teslim` |
 | zaman | metin | evet | ISO 8601, örn. `2026-12-01T10:00:00+03:00` |
-| kaynak | metin | evet | Verinin geldiği yer (URL veya dosya yolu) |
-| icerik | nesne | evet | Aşamaya özgü veri (örnek aşağıda) |
-| durum | metin | evet | `kabul` veya `red` |
+| kaynak | metin | evet | Verinin geldiği yer |
+| icerik | nesne | evet | Aşamaya özgü veri |
+| durum | metin | evet | `kabul`, `onay` veya `red` |
 
-## Geri gönderme zarfı
-Bir ajan gelen mesajı reddederse aynı `mesaj_id` ile, `durum: "red"` olan bir zarf geri gönderir:
+## Geri gönderme (Red) zarfı
+Bir ajan gelen mesajı reddederse `durum: "red"` olan bir zarf döner:
 
 | Alan | Tip | Zorunlu | Açıklama |
 |---|---|---|---|
 | mesaj_id | metin | evet | Reddedilen mesajın kimliği |
 | gonderen | metin | evet | Reddeden ajan |
-| alici | metin | evet | Mesajı gönderen ajan |
-| durum | metin | evet | Her zaman `red` |
+| alici | metin | evet | Mesajın geldiği (reddedilen) ajan |
+| durum | metin | evet | `red` |
+| hedef_ajan | metin | evet | Düzeltmeyi yapacak olan hedef (`ajan1`|`ajan2`) |
 | gerekce | metin | evet | Neden reddedildi (somut, ölçülebilir) |
-| kanit | nesne | evet | Hatalı alan, beklenen değer, gelen değer |
+| sorunlu_alanlar | liste | evet | Hatalı alanlar (alan, beklenen, gelen) |
 | zaman | metin | evet | ISO 8601 |
 
-Gerekçesiz red geçersizdir.
-
-## Örnek
-Örnek ara dosyalar: `data/ornek-ajan1.json` (alma çıktısı), `data/ornek-ajan2.json` (işleme çıktısı ve bir red zarfı).
+## Örnekler
+- Başarılı: `data/ajan1_cikti.json`, `data/ajan2_cikti.json`
+- Red: `data/ajan3_red_cikti.json`
