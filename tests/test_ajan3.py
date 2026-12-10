@@ -27,8 +27,6 @@ def ornek_gecerli_plan() -> dict:
         "alici": "ajan3",
         "asama": "teslim",
         "durum": "onay",
-        "uretim_zamani": "2026-12-03T11:00:00+03:00",
-        "kaynak": "data/tedarik_siparisleri.csv + data/ajan1_gercek_cikti.json",
         "icerik": {
             "ozet": {
                 "toplam_siparis_sayisi": 1,
@@ -90,6 +88,8 @@ class Ajan3DenetimTestleri(unittest.TestCase):
         assert red is not None
         self.assertEqual(red["durum"], "red")
         self.assertEqual(red["hedef_ajan"], "ajan2")
+        self.assertEqual(red["alici"], "ajan2")
+        self.assertEqual(red["gonderen"], "ajan3")
         alanlar = {s["alan"] for s in red["sorunlu_alanlar"]}
         self.assertIn("durum", alanlar)
         self.assertIn("icerik.ozet", alanlar)
@@ -99,6 +99,7 @@ class Ajan3DenetimTestleri(unittest.TestCase):
         veri = ornek_gecerli_plan()
         sonuc = ajan3_denetim.denetim_calistir(veri, "data/sinir.json")
         self.assertEqual(sonuc["durum"], "onay")
+        self.assertEqual(sonuc["alici"], "cekirdek")
         self.assertEqual(sonuc["sonuc"]["ihlal_sayisi"], 0)
         self.assertIn("Alüminyum", sonuc["sonuc"]["emtia_ozeti"])
 
@@ -112,6 +113,7 @@ class Ajan3DenetimTestleri(unittest.TestCase):
         sonuc = ajan3_denetim.denetim_calistir(veri, "data/ihlal.json")
         self.assertEqual(sonuc["durum"], "red")
         self.assertEqual(sonuc["hedef_ajan"], "ajan2")
+        self.assertEqual(sonuc["alici"], "ajan2")
         ihlal_alanlari = {s["alan"] for s in sonuc["sorunlu_alanlar"]}
         self.assertEqual(
             ihlal_alanlari,
@@ -130,11 +132,12 @@ class Ajan3DenetimTestleri(unittest.TestCase):
 
             sonuc_onay = ajan3_denetim.calistir(onay_girdi, onay_cikti, onay_rapor)
             self.assertEqual(sonuc_onay["durum"], "onay")
+            self.assertEqual(sonuc_onay["alici"], "cekirdek")
             self.assertTrue(onay_cikti.exists())
             self.assertTrue(onay_rapor.exists())
             rapor_metni = onay_rapor.read_text(encoding="utf-8")
             self.assertIn("| Kaynak | Zaman |", rapor_metni)
-            self.assertIn("2026-12-03T11:00:00+03:00", rapor_metni)
+            self.assertIn(sonuc_onay["zaman"], rapor_metni)
 
             # Red senaryosu: yalnızca red JSON üretilmeli, rapor üretilmemeli
             red_veri = ornek_gecerli_plan()
@@ -146,6 +149,7 @@ class Ajan3DenetimTestleri(unittest.TestCase):
 
             sonuc_red = ajan3_denetim.calistir(red_girdi, red_cikti, red_rapor)
             self.assertEqual(sonuc_red["durum"], "red")
+            self.assertEqual(sonuc_red["alici"], "ajan2")
             self.assertTrue(red_cikti.exists())
             self.assertFalse(red_rapor.exists())
 
