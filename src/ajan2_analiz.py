@@ -88,7 +88,7 @@ def piyasa_girdisini_dogrula(
     if uretim_dt is None:
         sorunlar.append(
             {
-                "alan": "uretim_zamani",
+                "alan": "zaman",
                 "beklenen": "ISO 8601 tarih-saat",
                 "gelen": zaman_degeri,
             }
@@ -98,7 +98,7 @@ def piyasa_girdisini_dogrula(
         if yas_saat > max_yas_saat:
             sorunlar.append(
                 {
-                    "alan": "uretim_zamani",
+                    "alan": "zaman",
                     "beklenen": f"<= {max_yas_saat} saatlik güncel veri",
                     "gelen": f"{zaman_degeri} ({yas_saat:.1f} saat önce)",
                 }
