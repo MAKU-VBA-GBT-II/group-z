@@ -1,0 +1,22 @@
+{
+  "mesaj_id": "red-a2-20261206010505",
+  "referans_mesaj_id": "m-test-1",
+  "gonderen": "ajan2",
+  "durum": "red",
+  "hedef_ajan": "ajan1",
+  "gerekce": "uretim_zamani (<= 72 saatlik güncel veri beklenirken 2026-11-01T10:00:00+03:00 (831.1 saat önce)); icerik.kurlar[0].kaynak (geçerli kaynak URL beklenirken )",
+  "sorunlu_alanlar": [
+    {
+      "alan": "uretim_zamani",
+      "beklenen": "<= 72 saatlik güncel veri",
+      "gelen": "2026-11-01T10:00:00+03:00 (831.1 saat önce)"
+    },
+    {
+      "alan": "icerik.kurlar[0].kaynak",
+      "beklenen": "geçerli kaynak URL",
+      "gelen": ""
+    }
+  ],
+  "uretim_zamani": "2026-12-06T01:05:05+03:00",
+  "kaynak": "data/ajan1_bozuk.json"
+}

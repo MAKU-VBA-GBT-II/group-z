@@ -11,12 +11,12 @@ Ajan 1 → Ajan 2 → Ajan 3 zincirinde ara dosyaların ortak biçimi.
 |---|---|---|---|
 | mesaj_id | metin | evet | Benzersiz kimlik, örn. `m-0001` |
 | gonderen | metin | evet | `ajan1`, `ajan2` veya `ajan3` |
-| alici | metin | evet | Bir sonraki ajan (Ajan 3 onayında `kullanici`) |
+| alici | metin | evet | Geçerli değerler: `ajan1`, `ajan2`, `ajan3` veya `cekirdek`. Zincirde bir sonraki ajan yazılır; Ajan 3'ün onay çıktısında alıcı `cekirdek` olur |
 | asama | metin | evet | `alma`, `isleme` veya `teslim` |
 | zaman | metin | evet | ISO 8601, örn. `2026-12-01T10:00:00+03:00` |
 | kaynak | metin | evet | Verinin geldiği yer |
 | icerik | nesne | evet | Aşamaya özgü veri |
-| durum | metin | evet | `kabul`, `onay` veya `red` |
+| durum | metin | evet | Geçerli değerler: `kabul`, `onay` veya `red`. Ajan 1 başarıda `kabul` yazar; Ajan 2 ve Ajan 3 başarıda `onay` yazar (ikisi de geçerli onay değeridir); red için her zaman `red` |
 
 ## Geri gönderme (Red) zarfı
 Bir ajan gelen mesajı reddederse `durum: "red"` olan bir zarf döner:
@@ -25,7 +25,7 @@ Bir ajan gelen mesajı reddederse `durum: "red"` olan bir zarf döner:
 |---|---|---|---|
 | mesaj_id | metin | evet | Reddedilen mesajın kimliği |
 | gonderen | metin | evet | Reddeden ajan |
-| alici | metin | evet | Mesajın geldiği (reddedilen) ajan |
+| alici | metin | evet | Reddedilen (mesajı gönderen) ajan — red zarfında alıcı, hedef ajan ile aynıdır |
 | durum | metin | evet | `red` |
 | hedef_ajan | metin | evet | Düzeltmeyi yapacak olan hedef (`ajan1`|`ajan2`) |
 | gerekce | metin | evet | Neden reddedildi (somut, ölçülebilir) |
