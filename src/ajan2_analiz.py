@@ -46,14 +46,14 @@ def red_zarfi_olustur(
     kaynak: str,
 ) -> dict[str, Any]:
     return {
-        "mesaj_id": f"red-a2-{datetime.now().strftime('%Y%m%d%H%M%S')}",
-        "referans_mesaj_id": referans_mesaj_id or "bilinmiyor",
+        "mesaj_id": referans_mesaj_id or "bilinmiyor",
+        "alici": "ajan1",
         "gonderen": "ajan2",
         "durum": "red",
         "hedef_ajan": "ajan1",
         "gerekce": gerekce,
         "sorunlu_alanlar": sorunlu_alanlar,
-        "uretim_zamani": simdi_iso(),
+        "zaman": simdi_iso(),
         "kaynak": kaynak,
     }
 
@@ -75,21 +75,22 @@ def piyasa_girdisini_dogrula(
         )
 
     mesaj_id = str(veri.get("mesaj_id") or "")
-    for alan in ("mesaj_id", "gonderen", "alici", "durum", "uretim_zamani", "icerik"):
+    zaman_degeri = veri.get("zaman") or veri.get("uretim_zamani")
+    for alan in ("mesaj_id", "gonderen", "alici", "durum", "icerik"):
         if alan not in veri or veri[alan] in (None, ""):
             sorunlar.append({"alan": alan, "beklenen": "dolu zorunlu alan", "gelen": veri.get(alan)})
 
-    if veri.get("durum") != "onay":
-        sorunlar.append({"alan": "durum", "beklenen": "onay", "gelen": veri.get("durum")})
+    if veri.get("durum") not in ("onay", "kabul"):
+        sorunlar.append({"alan": "durum", "beklenen": "kabul veya onay", "gelen": veri.get("durum")})
 
-    uretim_dt = iso_ayristir(veri.get("uretim_zamani"))
+    uretim_dt = iso_ayristir(zaman_degeri)
     simdi = referans_zaman or datetime.now().astimezone()
     if uretim_dt is None:
         sorunlar.append(
             {
-                "alan": "uretim_zamani",
+                "alan": "zaman",
                 "beklenen": "ISO 8601 tarih-saat",
-                "gelen": veri.get("uretim_zamani"),
+                "gelen": zaman_degeri,
             }
         )
     else:
@@ -97,9 +98,9 @@ def piyasa_girdisini_dogrula(
         if yas_saat > max_yas_saat:
             sorunlar.append(
                 {
-                    "alan": "uretim_zamani",
+                    "alan": "zaman",
                     "beklenen": f"<= {max_yas_saat} saatlik güncel veri",
-                    "gelen": f"{veri.get('uretim_zamani')} ({yas_saat:.1f} saat önce)",
+                    "gelen": f"{zaman_degeri} ({yas_saat:.1f} saat önce)",
                 }
             )
 
@@ -314,6 +315,12 @@ def calistir(
         return red_zarfi
 
     siparis_df = pd.read_csv(siparis_yolu, encoding="utf-8")
+    if "ilgili_emtia" not in siparis_df.columns:
+        siparis_df["ilgili_emtia"] = siparis_df["urun_kategorisi"]
+    if "teslimat_limani" not in siparis_df.columns:
+        siparis_df["teslimat_limani"] = siparis_df["depo_bolgesi"]
+    if "para_birimi" not in siparis_df.columns:
+        siparis_df["para_birimi"] = "TRY"
     sonuc = tedarik_planini_hesapla(
         piyasa_veri,
         siparis_df,
