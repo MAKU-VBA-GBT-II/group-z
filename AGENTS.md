@@ -20,9 +20,17 @@ Bu dosya, depodaki skill'lerin envanteridir: hangi skill nerede, ne işe yarar, 
 | ajan2-alma | skills/ajan2-alma/SKILL.md | Serra Erdem (Ajan 2) | Ajan 1 piyasa verisini şema, kaynak ve tarih tazeliği açısından doğrular; hatalıysa gerekçeli red zarfı döndürür | `python src/ajan2_analiz.py --piyasa <ajan1.json> --siparisler <siparisler.csv>` |
 | ajan2-isleme | skills/ajan2-isleme/SKILL.md | Serra Erdem (Ajan 2) | Kur, emtia ve liman verisini siparişlerle birleştirir, piyasa uyarlamalı maliyet ve tedarikçi önerisi hesaplar | `python src/ajan2_analiz.py --piyasa <ajan1.json> --siparisler <siparisler.csv>` |
 | ajan2-teslim | skills/ajan2-teslim/SKILL.md | Serra Erdem (Ajan 2) | Tedarik planını onay JSON'u olarak Ajan 3'e teslim eder; her satırda kaynak ve zaman taşır | `python src/ajan2_analiz.py ... --cikti <cikti.json>` |
-| ajan3-alma | skills/ajan3-alma/SKILL.md | Serra Erdem (Ajan 3) | Ajan 2 tedarik planını şema ve izlenebilirliğe (kaynak, üretim zamanı) göre doğrular; hatalıysa gerekçeli red zarfı döndürür | `python src/ajan3_denetim.py --girdi <plan.json>` |
-| ajan3-isleme | skills/ajan3-isleme/SKILL.md | Serra Erdem (Ajan 3) | Kur sıçraması (%10), emtia sapması (%15) ve liman aksama kurallarını denetler; emtia ve tedarikçi özetlerini hesaplar | `python src/ajan3_denetim.py --girdi <plan.json>` |
-| ajan3-teslim | skills/ajan3-teslim/SKILL.md | Serra Erdem (Ajan 3) | İhlal varsa gerekçeli red zarfı; yoksa onay JSON ve her sayı için kaynak/zaman damgalı Markdown raporu üretir | `python src/ajan3_denetim.py --girdi <plan.json> --cikti <cikti.json> --rapor <rapor.md>` |
+| ajan3-alma | skills/ajan3-alma/SKILL.md | Baki Korkmaz (Ajan 3) | Ajan 2 tedarik planını şema ve izlenebilirliğe (kaynak, üretim zamanı) göre doğrular; hatalıysa gerekçeli red zarfı döndürür | `python src/ajan3_denetim.py --girdi <plan.json>` |
+| ajan3-isleme | skills/ajan3-isleme/SKILL.md | Baki Korkmaz (Ajan 3) | Kur sıçraması (%10), emtia sapması (%15) ve liman aksama kurallarını denetler; emtia ve tedarikçi özetlerini hesaplar | `python src/ajan3_denetim.py --girdi <plan.json>` |
+| ajan3-teslim | skills/ajan3-teslim/SKILL.md | Baki Korkmaz (Ajan 3) | İhlal varsa gerekçeli red zarfı; yoksa onay JSON ve her sayı için kaynak/zaman damgalı Markdown raporu üretir | `python src/ajan3_denetim.py --girdi <plan.json> --cikti <cikti.json> --rapor <rapor.md>` |
+
+## Ajan rol dağılımı (İnşa Haftası 2)
+
+| Ajan | Sahibi | GitHub |
+|---|---|---|
+| Ajan 1 (web veri toplama) | Ceren Gözel | `cerengzell` |
+| Ajan 2 (birleştirme) | Serra Erdem | `serraerdem22-droid` |
+| Ajan 3 (denetim) | Baki Korkmaz | `bakikorkmaz` |
 
 ## Güncelleme kuralı
 Yeni bir skill commit'lendiğinde ilgili satır güncellenir. Bu dosyadan PM sorumludur.

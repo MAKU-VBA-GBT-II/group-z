@@ -12,12 +12,16 @@
   },
   "durum": "kabul",
   "geri_gonderme": {
-    "mesaj_id": "m-0001",
+    "mesaj_id": "red-a2-20261201100500",
+    "referans_mesaj_id": "m-0001",
     "gonderen": "ajan2",
     "alici": "ajan1",
     "durum": "red",
-    "gerekce": "siparis_id 3 kaydında miktar negatif, kabul edilen aralık 1 ve üstü",
-    "kanit": {"alan": "miktar", "beklenen": ">= 1", "gelen": -20},
+    "hedef_ajan": "ajan1",
+    "gerekce": "referans m-0001 kaydında siparis_id 3 için miktar -20; kabul edilen aralık 1 ve üstü",
+    "sorunlu_alanlar": [
+      {"alan": "icerik.kayitlar[2].miktar", "beklenen": ">= 1", "gelen": -20}
+    ],
     "zaman": "2026-12-01T10:05:00+03:00"
   }
 }
