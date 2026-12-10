@@ -507,8 +507,8 @@ def cikti_dogrula(cikti_yolu: Path, beklenen_ajan: str) -> str | None:
         return f"{ajan_etiketi}: kök bir JSON nesnesi değil (gelen: {type(veri).__name__})"
 
     durum = veri.get("durum")
-    if durum not in ("kabul", "red"):
-        return f"{ajan_etiketi}: durum alanı sözleşmeye uymuyor (beklenen: 'kabul' veya 'red', gelen: {durum!r})"
+    if durum not in ("kabul", "onay", "red"):
+        return f"{ajan_etiketi}: durum alanı sözleşmeye uymuyor (beklenen: 'kabul', 'onay' veya 'red', gelen: {durum!r})"
 
     zorunlu = _RED_ZORUNLU if durum == "red" else _ZARF_ZORUNLU
     eksik = [alan for alan in zorunlu if veri.get(alan) in (None, "", [], {})]
