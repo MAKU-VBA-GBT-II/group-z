@@ -3,7 +3,28 @@
   "oturum_kayit_dizini": "logs",
   "onay_modu": "sor",
   "zaman_asimi_sn": 180,
+  "kosu_dizini": "runs",
+  "max_geri_gonderme": 2,
+  "arac_listesi": ["vibe", "claude", "codex", "gemini"],
+  "varsayilan_arac": "vibe",
   "varsayilan_gorev": "Repodaki src/veri_uret.py ve data/tedarik_siparisleri.csv dosyalarini kontrol et, python tests/test_calistir_g3.py betigini calistir ve test sonucu ile ilk 3 siparisin kisa ozetini yaz.",
+  "ajan_zinciri": [
+    {
+      "ad": "ajan1",
+      "skill": ["src/ajan1_topla.py"],
+      "cikti": "ajan1.json"
+    },
+    {
+      "ad": "ajan2",
+      "skill": ["src/ajan2_analiz.py"],
+      "cikti": "ajan2.json"
+    },
+    {
+      "ad": "ajan3",
+      "skill": ["skills/ajan3-alma/SKILL.md", "skills/ajan3-isleme/SKILL.md", "skills/ajan3-teslim/SKILL.md"],
+      "cikti": "ajan3.json"
+    }
+  ],
   "ajanlar": {
     "claude": {
       "ad": "Claude Code (Zed ACP)",
