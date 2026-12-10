@@ -1,0 +1,31 @@
+{
+  "mesaj_id": "red-a3-20261210041117",
+  "referans_mesaj_id": "msg-a2-002",
+  "gonderen": "ajan3",
+  "alici": "ajan2",
+  "hedef_ajan": "ajan2",
+  "durum": "red",
+  "gerekce": "Risk denetim eşikleri aşıldı.",
+  "sorunlu_alanlar": [
+    {
+      "siparis_id": "SIP-002",
+      "alan": "kur_degisim_yuzde",
+      "beklenen": "<= %10.0",
+      "gelen": 12.0
+    },
+    {
+      "siparis_id": "SIP-002",
+      "alan": "emtia_fiyat_sapma_yuzde",
+      "beklenen": "<= %15.0",
+      "gelen": 18.0
+    },
+    {
+      "siparis_id": "SIP-002",
+      "alan": "liman_aksama_riski",
+      "beklenen": "risk < 1.5",
+      "gelen": "1.6"
+    }
+  ],
+  "zaman": "2026-12-10T04:11:17+03:00",
+  "kaynak": "runs/oturum-1/ajan2_red_test.json"
+}

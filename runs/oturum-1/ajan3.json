@@ -1,0 +1,33 @@
+{
+  "mesaj_id": "msg-a3-onay-20261210041109",
+  "referans_mesaj_id": "msg-a2-001",
+  "gonderen": "ajan3",
+  "alici": "kullanici",
+  "asama": "teslim",
+  "durum": "onay",
+  "zaman": "2026-12-10T04:11:09+03:00",
+  "kaynak": "runs/oturum-1/ajan2.json",
+  "denetim_kurallari": {
+    "kur_sicrama_esik_yuzde": 10.0,
+    "emtia_sapma_esik_yuzde": 15.0,
+    "liman_maks_katsayi": 1.5
+  },
+  "sonuc": {
+    "toplam_denetlenen_siparis": 1,
+    "ihlal_sayisi": 0,
+    "risk_durumu": "Düşük / Kabul Edilebilir",
+    "ozet": {
+      "kaynak": "runs/oturum-1/tedarik_siparisleri.csv",
+      "uretim_zamani": "2026-12-05T10:00:00+03:00",
+      "toplam_baz_maliyet_tl": 1000000.0,
+      "toplam_uyarlanmis_maliyet_tl": 1050000.0,
+      "doviz_maruziyet_orani": 0.35,
+      "referans_kur_usd_try": 35.5,
+      "referans_kur_eur_try": 37.2,
+      "maks_kur_degisim_yuzde": 2.5,
+      "maks_emtia_sapma_yuzde": 4.1
+    },
+    "kaynak": "runs/oturum-1/tedarik_siparisleri.csv",
+    "zaman": "2026-12-10T04:11:09+03:00"
+  }
+}

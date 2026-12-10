@@ -155,12 +155,12 @@ def main():
         return
 
     veri = json.loads(Path(args.girdi).read_text(encoding="utf-8"))
-    gecerli, red = plan_girdisini_dogrula(veri, "data/ajan2_cikti.json")
+    gecerli, red = plan_girdisini_dogrula(veri, args.girdi)
     
     if not gecerli:
         sonuc = red
     else:
-        sonuc = denetim_calistir(veri, "data/ajan2_cikti.json")
+        sonuc = denetim_calistir(veri, args.girdi)
 
     Path(args.cikti).write_text(json.dumps(sonuc, ensure_ascii=False, indent=2), encoding="utf-8")
     if sonuc["durum"] == "onay":
