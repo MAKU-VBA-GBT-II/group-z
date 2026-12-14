@@ -1,0 +1,7 @@
+# Grup Z — çok ajanlı tedarik programı bağımlılıkları
+# Kod taramasından çıkarıldı (src/ajan1_topla.py, src/ajan2_analiz.py, src/grafik_uret.py)
+requests
+beautifulsoup4
+pandas
+matplotlib
+playwright

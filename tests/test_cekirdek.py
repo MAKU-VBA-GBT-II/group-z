@@ -28,7 +28,7 @@ import cekirdek  # noqa: E402
 SAHTE_AJAN = str(KOK / "tests" / "sahte_acp_ajani.py")
 
 
-def test_ayari(tempdir: Path, senaryo: str, max_geri: int = 2) -> dict:
+def ayar_uret(tempdir: Path, senaryo: str, max_geri: int = 2) -> dict:
     return {
         "zaman_asimi_sn": 60,
         "onay_modu": "otomatik",
@@ -50,7 +50,7 @@ def test_ayari(tempdir: Path, senaryo: str, max_geri: int = 2) -> dict:
 class ZincirTest(unittest.TestCase):
     def calistir(self, senaryo: str, max_geri: int = 2) -> tuple[dict, Path, Path]:
         tempdir = Path(tempfile.mkdtemp(prefix="sahte-cekirdek-"))
-        ayar = test_ayari(tempdir, senaryo, max_geri)
+        ayar = ayar_uret(tempdir, senaryo, max_geri)
         zincir = cekirdek.ZincirOrkestrator(
             KOK, ayar, is_metni=f"sahte test koşusu\nSENARYO: {senaryo}", arac_key="sahte", onay_modu="otomatik"
         )
