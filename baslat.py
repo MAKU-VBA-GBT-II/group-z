@@ -82,6 +82,12 @@ def dogrula() -> None:
 
 
 def main() -> None:
+    # Windows konsolları (cp1252/cp1254) Türkçe karakterleri basamayabilir;
+    # çıktıyı UTF-8'e zorla, basılamayan karakteri değiştirerek at.
+    for akis in (sys.stdout, sys.stderr):
+        if hasattr(akis, "reconfigure"):
+            akis.reconfigure(encoding="utf-8", errors="replace")
+
     ayrastirici = argparse.ArgumentParser(description="Grup Z çok ajanlı program başlatıcısı")
     ayrastirici.add_argument(
         "--sadece-kur", "--setup-only", dest="sadece_kur", action="store_true",
