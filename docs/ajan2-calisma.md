@@ -1,5 +1,5 @@
 # Ajan 2 çalıştırma kaydı
-
+> Elle yazılmış not, oturum kaydı değildir.    
 Aracı: `src/ajan2_analiz.py` (Python 3.13, pandas). Ortam: Windows, VS Code terminali.
 
 ## Veri hazırlığı ve varsayım
