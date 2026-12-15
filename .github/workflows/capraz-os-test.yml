@@ -28,4 +28,4 @@ jobs:
         run: |
           PY=".venv/bin/python"
           if [ "$RUNNER_OS" = "Windows" ]; then PY=".venv/Scripts/python.exe"; fi
-          "$PY" -m pytest tests/test_cekirdek.py tests/test_ajan1_topla.py tests/test_ajan2.py -v
+          "$PY" -m pytest tests/test_cekirdek.py tests/test_ajan1_topla.py tests/test_ajan2.py tests/test_ajan3.py -v
