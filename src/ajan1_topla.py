@@ -63,6 +63,11 @@ ZARF_ALANLARI = ("mesaj_id", "gonderen", "alici", "asama", "zaman",
 
 DENEME_SAYISI = 2
 DENEME_BEKLEME_SN = 3
+# Çekirdek (config.json) zaman_asimi_sn = 180 ile keser; payı kalsın diye toplam süre sınırı.
+# Yavaş/erişilemeyen sitelerde yeniden deneme, süre sınırı dolmadan önce bırakılır.
+SURE_SINIRI_SN = 150
+ILK_DENEME_MIN_KALAN_SN = 10   # bu kadar süre kalmadıysa yeni kaynağa başlama
+YENIDEN_DENEME_MIN_KALAN_SN = 90  # bir deneme en kötü ~80 sn sürebilir
 
 
 # --------------------------------------------------------------------------- #
@@ -116,10 +121,24 @@ def hata_nedeni(exc: Exception) -> tuple[str, bool]:
 
 
 def kaynak_calistir(ad: str, fonksiyon: Callable[[], list[dict[str, Any]]],
-                    bekleme_sn: float = DENEME_BEKLEME_SN) -> list[dict[str, Any]]:
-    """Kaynağı çalıştırır; geçici hatada yeniden dener, boş sonucu hata sayar."""
+                    bekleme_sn: float = DENEME_BEKLEME_SN,
+                    son_an: float | None = None) -> list[dict[str, Any]]:
+    """Kaynağı çalıştırır; geçici hatada yeniden dener, boş sonucu hata sayar.
+
+    son_an (time.monotonic() cinsinden): toplam süre sınırı. Süre azsa yeni kaynağa
+    başlanmaz ve yeniden denenmez; böylece Çekirdek'in zaman aşımına takılmadan,
+    anlamlı bir hata ile dönülür.
+    """
     son_neden = "bilinmeyen hata"
     for deneme in range(1, DENEME_SAYISI + 1):
+        if son_an is not None:
+            kalan = son_an - time.monotonic()
+            gereken = ILK_DENEME_MIN_KALAN_SN if deneme == 1 else YENIDEN_DENEME_MIN_KALAN_SN
+            if kalan < gereken:
+                if deneme == 1:
+                    raise KaynakHatasi(ad, "toplam süre sınırına ulaşıldı, kaynak denenmedi")
+                son_neden += " (süre sınırı nedeniyle yeniden denenmedi)"
+                break
         try:
             sonuc = fonksiyon()
             if not sonuc:
@@ -208,6 +227,64 @@ def tcmb_kurlari_cek() -> list[dict[str, Any]]:
     return kurlar
 
 
+# (emtia adı, birincil anahtarlar, varsayılan birim, vekil anahtarlar)
+# Vekil: birincil satır tabloda yoksa kullanılır ve kayıtta açıkça işaretlenir.
+HEDEF_EMTIALAR = [
+    ("Alüminyum", ["aluminum", "aluminium"], "USD/T", []),
+    ("Bakır", ["copper"], "USD/Lbs", []),
+    ("Çelik", ["steel"], "CNY/T", []),
+    ("Plastik / Polietilen", ["polyethylene", "polypropylene", "pvc", "naphtha"],
+     "USD/T", ["crude oil"]),
+    ("Ham Petrol / Nafta", ["crude oil", "brent", "wti"], "USD/Bbl", []),
+]
+
+
+def en_iyi_satir(ham_satirlar: list[dict[str, Any]], anahtarlar: list[str]) -> dict[str, Any] | None:
+    """Önce tam ad, sonra ad başı, en son içerme eşleşmesini arar.
+
+    Böylece "Aluminum" satırı varken "Scrap Aluminum" gibi yan ürüne düşülmez.
+    """
+    kosullar = (
+        lambda ad, k: ad == k,
+        lambda ad, k: ad.startswith(k),
+        lambda ad, k: k in ad,
+    )
+    for kosul in kosullar:
+        for satir in ham_satirlar:
+            ad = satir["ad"].lower().strip()
+            if any(kosul(ad, k) for k in anahtarlar):
+                return satir
+    return None
+
+
+def emtia_esle(ham_satirlar: list[dict[str, Any]], cekme_zamani: str, tarih: str) -> list[dict[str, Any]]:
+    """Ham tablo satırlarını hedef emtialara eşler; aynı satırı iki emtiaya sessizce yazmaz."""
+    emtialar: list[dict[str, Any]] = []
+    for emtia_adi, anahtarlar, varsayilan_birim, vekil_anahtarlar in HEDEF_EMTIALAR:
+        bulunan = en_iyi_satir(ham_satirlar, anahtarlar)
+        vekil = False
+        if bulunan is None and vekil_anahtarlar:
+            bulunan = en_iyi_satir(ham_satirlar, vekil_anahtarlar)
+            vekil = bulunan is not None
+        if bulunan is None:
+            continue
+        kayit = {
+            "emtia_adi": emtia_adi,
+            "kaynak_emtia_kodu": bulunan["ad"],
+            "birim_fiyat_usd": round(float(bulunan["fiyat"]), 4),
+            "birim": bulunan["birim"] or varsayilan_birim,
+            "gunluk_degisim_yuzde": round(float(bulunan["degisim_pct"]), 2),
+            "tarih": tarih,
+            "kaynak": TE_COMMODITIES_URL,
+            "uretim_zamani": cekme_zamani,
+        }
+        if vekil:
+            kayit["vekil_kaynak"] = True
+            kayit["not"] = f"{emtia_adi} satırı tabloda yok; '{bulunan['ad']}' vekil olarak kullanıldı"
+        emtialar.append(kayit)
+    return emtialar
+
+
 def trading_economics_emtia_cek() -> list[dict[str, Any]]:
     """Playwright (Headless Edge/Chromium) ile Trading Economics emtia tablosunu çeker."""
     try:
@@ -271,35 +348,7 @@ def trading_economics_emtia_cek() -> list[dict[str, Any]]:
     cekme_zamani = simdi_iso()
     tarih = bugun_iso()
 
-    hedef_eslesme = [
-        ("Alüminyum", ["aluminum", "aluminium"], "USD/T"),
-        ("Bakır", ["copper"], "USD/Lbs"),
-        ("Çelik", ["steel"], "CNY/T"),
-        ("Plastik / Polietilen", ["polyethylene", "naphtha", "brent", "crude oil"], "USD/Bbl"),
-        ("Ham Petrol / Nafta", ["crude oil", "brent", "wti"], "USD/Bbl"),
-    ]
-
-    emtialar: list[dict[str, Any]] = []
-    for emtia_adi, anahtarlar, varsayilan_birim in hedef_eslesme:
-        bulunan = None
-        for s in ham_satirlar:
-            ad_kucuk = s["ad"].lower()
-            if any(k in ad_kucuk for k in anahtarlar):
-                bulunan = s
-                break
-        if bulunan:
-            emtialar.append(
-                {
-                    "emtia_adi": emtia_adi,
-                    "kaynak_emtia_kodu": bulunan["ad"],
-                    "birim_fiyat_usd": round(float(bulunan["fiyat"]), 4),
-                    "birim": bulunan["birim"] or varsayilan_birim,
-                    "gunluk_degisim_yuzde": round(float(bulunan["degisim_pct"]), 2),
-                    "tarih": tarih,
-                    "kaynak": TE_COMMODITIES_URL,
-                    "uretim_zamani": cekme_zamani,
-                }
-            )
+    emtialar = emtia_esle(ham_satirlar, cekme_zamani, tarih)
 
     if not emtialar:
         raise RuntimeError("Trading Economics emtia tablosundan beklenen emtialar çıkarılamadı.")
@@ -370,16 +419,18 @@ KAYNAKLAR: dict[str, tuple[str, str, str]] = {
 # --------------------------------------------------------------------------- #
 # Mesaj üretimi ve doğrulama
 # --------------------------------------------------------------------------- #
-def topla(anahtarlar: list[str], bekleme_sn: float = DENEME_BEKLEME_SN
+def topla(anahtarlar: list[str], bekleme_sn: float = DENEME_BEKLEME_SN,
+          sure_siniri_sn: float | None = SURE_SINIRI_SN
           ) -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
     """Verilen icerik anahtarlarının kaynaklarını toplar; (veri, hata listesi) döner."""
     veri: dict[str, list[dict[str, Any]]] = {}
     hatalar: list[str] = []
+    son_an = time.monotonic() + sure_siniri_sn if sure_siniri_sn else None
     for anahtar in anahtarlar:
         ad, _url, fonksiyon_adi = KAYNAKLAR[anahtar]
         fonksiyon = globals()[fonksiyon_adi]  # testlerde değiştirilebilsin diye
         try:
-            veri[anahtar] = kaynak_calistir(ad, fonksiyon, bekleme_sn)
+            veri[anahtar] = kaynak_calistir(ad, fonksiyon, bekleme_sn, son_an)
         except KaynakHatasi as hata:
             hatalar.append(f"{hata.kaynak}: {hata.neden}")
     return veri, hatalar
@@ -492,7 +543,8 @@ def yaz(mesaj: dict[str, Any], cikti_yolu: Path) -> None:
 def topla_ve_kaydet(cikti_yolu: Path, kismi: bool = False,
                     anahtarlar: list[str] | None = None,
                     onceki: dict[str, Any] | None = None,
-                    bekleme_sn: float = DENEME_BEKLEME_SN) -> dict[str, Any]:
+                    bekleme_sn: float = DENEME_BEKLEME_SN,
+                    sure_siniri_sn: float | None = SURE_SINIRI_SN) -> dict[str, Any]:
     """Kaynakları toplar, zarfı üretir/doğrular ve dosyaya yazar.
 
     kismi=False: herhangi bir kaynak başarısızsa RuntimeError (dosya yazılmaz).
@@ -500,7 +552,7 @@ def topla_ve_kaydet(cikti_yolu: Path, kismi: bool = False,
     onceki: yeniden toplamada, değişmeyen kaynakların önceki verisi.
     """
     hedef = anahtarlar or list(KAYNAKLAR)
-    veri, hatalar = topla(hedef, bekleme_sn)
+    veri, hatalar = topla(hedef, bekleme_sn, sure_siniri_sn)
     if onceki:
         for k in KAYNAKLAR:
             if k not in hedef and k in onceki:
@@ -534,6 +586,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--red", help="Ajan 2/3'ten gelen red zarfı (JSON) dosyası")
     ap.add_argument("--kismi", action="store_true",
                     help="Bir kaynak başarısız olsa da alınanları yaz")
+    ap.add_argument("--sure-siniri", type=float, default=SURE_SINIRI_SN,
+                    help=f"Toplam süre sınırı sn (varsayılan {SURE_SINIRI_SN}; Çekirdek 180 sn'de keser)")
     args = ap.parse_args(argv)
 
     cikti = Path(args.cikti) if args.cikti else Path("runs") / args.oturum_id / "ajan1.json"
@@ -553,7 +607,8 @@ def main(argv: list[str] | None = None) -> int:
             if onceki is None:  # önceki veri yoksa hepsini yeniden topla
                 anahtarlar = None
 
-        mesaj = topla_ve_kaydet(cikti, kismi=args.kismi, anahtarlar=anahtarlar, onceki=onceki)
+        mesaj = topla_ve_kaydet(cikti, kismi=args.kismi, anahtarlar=anahtarlar, onceki=onceki,
+                              sure_siniri_sn=args.sure_siniri)
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"[AJAN 1 HATA] {temizle(exc)}", file=sys.stderr)
         return 1
