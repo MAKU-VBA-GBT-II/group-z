@@ -158,3 +158,11 @@ python tests/test_cekirdek.py
 `config.json` içindeki `varsayilan_arac` değerini değiştirin veya başlangıç ekranından seçin: `vibe`, `claude`, `codex`, `gemini`.
 
 Araç: Mistral Vibe (vibe-acp). Kod Claude (sohbet) ile üretildi.
+## Ajan 1 - Tarayıcı Bağımlılıkları
+
+- Kütüphane: playwright (playwright.sync_api.sync_playwright)
+- Tarayıcı: ajan1_topla.py için Headless Microsoft Edge (channel="msedge"), yedek olarak Headless Chromium (headless=True). canli_veri.py (src/ajan1.py --canli) için Headless Chromium.
+- Kurulum komutları:
+
+pip install playwright
+playwright install chromium
