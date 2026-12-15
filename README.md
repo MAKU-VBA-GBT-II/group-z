@@ -91,6 +91,27 @@ Her çalıştırmanın tam kaydı (olaylar, izin kararları, araç çağrıları
 `python src/cekirdek.py` artık varsayılan olarak **üç ajanlık zinciri** çalıştırır:
 `Ajan 1 (web veri toplama) → Ajan 2 (birleştirme) → Ajan 3 (denetim)`. Eski tek ajan modu `--tek` bayrağıyla korunur.
 
+### Hızlı Başlangıç (önerilen)
+
+Repoyu indirdikten sonra Windows, macOS ve Linux'ta tek komutla kurup çalıştır:
+
+```
+git clone https://github.com/MAKU-VBA-GBT-II/group-z.git
+cd group-z
+python baslat.py            # veya: python3 baslat.py
+```
+
+`baslat.py` ilk çalıştırmada izole `.venv` oluşturur, `requirements.txt` bağımlılıklarını
+ve Playwright Chromium tarayıcısını kurar; sonraki çalıştırmalarda kurulumu atlar.
+Yalnızca kurulum ve ortam doğrulaması için: `python baslat.py --sadece-kur`.
+
+Anahtarsız örnek ayar dosyası: `config.example.json` — 3 demo araç hazır tanımlıdır
+(`vibe-acp`, `npx -y @agentclientprotocol/claude-agent-acp`,
+`npx -y @agentclientprotocol/codex-acp`). Kendi ayarınız için bu dosyayı `config.json`
+olarak kopyalayın.
+
+Gerçek bir uçtan uca koşudan örnek çıktı zarfı: `runs/oturum-001/ajan1.json`.
+
 ### Kurulum
 
 1. Python 3.10+ kurulu olmalı.
