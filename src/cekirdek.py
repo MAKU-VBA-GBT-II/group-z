@@ -481,6 +481,13 @@ _MASKE_DESENLERI = [
         re.compile(r"(?i)((?:token|api[_-]?key|sifre|password|authorization|user_?id|organization_?id)(\s*[:=]\s*)\"?)[^,\s\"'}]+"),
         r"\1\2***",
     ),
+    # İH3 ekleme: macOS yerel yolu (/Users/<ad> → /Users/***)
+    (re.compile(r"/Users/[^/\s\"']+"), "/Users/***"),
+    # İH3 ekleme: JSON anahtar değerleri userId / organizationId / email (string değer)
+    (
+        re.compile(r"(?i)(\"(?:user_?id|organization_?id|email)\"\s*:\s*\")([^\"]+)"),
+        r"\1***",
+    ),
 ]
 
 
