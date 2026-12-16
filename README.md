@@ -91,6 +91,27 @@ Her çalıştırmanın tam kaydı (olaylar, izin kararları, araç çağrıları
 `python src/cekirdek.py` artık varsayılan olarak **üç ajanlık zinciri** çalıştırır:
 `Ajan 1 (web veri toplama) → Ajan 2 (birleştirme) → Ajan 3 (denetim)`. Eski tek ajan modu `--tek` bayrağıyla korunur.
 
+### Hızlı Başlangıç (önerilen)
+
+Repoyu indirdikten sonra Windows, macOS ve Linux'ta tek komutla kurup çalıştır:
+
+```
+git clone https://github.com/MAKU-VBA-GBT-II/group-z.git
+cd group-z
+python baslat.py            # veya: python3 baslat.py
+```
+
+`baslat.py` ilk çalıştırmada izole `.venv` oluşturur, `requirements.txt` bağımlılıklarını
+ve Playwright Chromium tarayıcısını kurar; sonraki çalıştırmalarda kurulumu atlar.
+Yalnızca kurulum ve ortam doğrulaması için: `python baslat.py --sadece-kur`.
+
+Anahtarsız örnek ayar dosyası: `config.example.json` — 3 demo araç hazır tanımlıdır
+(`vibe-acp`, `npx -y @agentclientprotocol/claude-agent-acp`,
+`npx -y @agentclientprotocol/codex-acp`). Kendi ayarınız için bu dosyayı `config.json`
+olarak kopyalayın.
+
+Gerçek bir uçtan uca koşudan örnek çıktı zarfı: `runs/oturum-001/ajan1.json`.
+
 ### Kurulum
 
 1. Python 3.10+ kurulu olmalı.
@@ -137,3 +158,11 @@ python tests/test_cekirdek.py
 `config.json` içindeki `varsayilan_arac` değerini değiştirin veya başlangıç ekranından seçin: `vibe`, `claude`, `codex`, `gemini`.
 
 Araç: Mistral Vibe (vibe-acp). Kod Claude (sohbet) ile üretildi.
+## Ajan 1 - Tarayıcı Bağımlılıkları
+
+- Kütüphane: playwright (playwright.sync_api.sync_playwright)
+- Tarayıcı: ajan1_topla.py için Headless Microsoft Edge (channel="msedge"), yedek olarak Headless Chromium (headless=True). canli_veri.py (src/ajan1.py --canli) için Headless Chromium.
+- Kurulum komutları:
+
+pip install playwright
+playwright install chromium

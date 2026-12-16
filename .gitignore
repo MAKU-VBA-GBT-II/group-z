@@ -1,0 +1,14 @@
+# İzole sanal ortam
+.venv/
+
+# Python önbellek ve derlenmiş dosyalar
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Ortam / sır dosyaları (asla commit edilmez)
+.env
+
+# Geçici dosyalar
+*.tmp
+*.temp

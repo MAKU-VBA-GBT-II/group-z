@@ -115,6 +115,12 @@ class AcpCekirdek:
         tam_komut = self._komut_coz()
         env = os.environ.copy()
         env.setdefault("PYTHONIOENCODING", "utf-8")
+        env.setdefault("PYTHONUTF8", "1")
+        # .venv varsa yolu alt sürecin PATH'inin en başına ekle: ajan betikleri
+        # böylece her işletim sisteminde .venv'deki Python ve paketleri kullanır.
+        venv_bin = self.kok_dizin / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        if venv_bin.is_dir():
+            env["PATH"] = str(venv_bin) + os.pathsep + env.get("PATH", "")
 
         self._proc = subprocess.Popen(
             tam_komut,
