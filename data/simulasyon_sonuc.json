@@ -1,0 +1,75 @@
+{
+  "mesaj_id": "msg-sim-20261217143509",
+  "gonderen": "ajan2",
+  "alici": "ajan3",
+  "asama": "isleme",
+  "zaman": "2026-12-17T14:35:09.169768+03:00",
+  "kaynak": "data/tedarik_siparisleri.csv",
+  "durum": "kabul",
+  "icerik": {
+    "ozet": {
+      "aciklama": "Kur ve Emtia Şok Simülasyonu (%0, +%10, +%25, +%50)",
+      "referans_kur_usd_try": 35.5,
+      "referans_kur_eur_try": 37.2,
+      "doviz_maruziyet_orani": 0.35
+    },
+    "cekirdek": [
+      {
+        "sok_orani_yuzde": 0.0,
+        "kur_usd_try": 35.5,
+        "kur_eur_try": 37.2,
+        "emtia_fiyatlari": {
+          "Petrol": 75.0,
+          "Çelik": 600.0,
+          "Bakır": 9000.0,
+          "Buğday": 220.0
+        },
+        "toplam_baz_maliyet_tl": 11493200.49,
+        "toplam_uyarlanmis_maliyet_tl": 11493200.49,
+        "fark_tl": 0.0
+      },
+      {
+        "sok_orani_yuzde": 10.0,
+        "kur_usd_try": 39.05,
+        "kur_eur_try": 40.92,
+        "emtia_fiyatlari": {
+          "Petrol": 82.5,
+          "Çelik": 660.0,
+          "Bakır": 9900.0,
+          "Buğday": 242.0
+        },
+        "toplam_baz_maliyet_tl": 11493200.49,
+        "toplam_uyarlanmis_maliyet_tl": 11895462.51,
+        "fark_tl": 402262.02
+      },
+      {
+        "sok_orani_yuzde": 25.0,
+        "kur_usd_try": 44.375,
+        "kur_eur_try": 46.5,
+        "emtia_fiyatlari": {
+          "Petrol": 93.75,
+          "Çelik": 750.0,
+          "Bakır": 11250.0,
+          "Buğday": 275.0
+        },
+        "toplam_baz_maliyet_tl": 11493200.49,
+        "toplam_uyarlanmis_maliyet_tl": 12498855.53,
+        "fark_tl": 1005655.04
+      },
+      {
+        "sok_orani_yuzde": 50.0,
+        "kur_usd_try": 53.25,
+        "kur_eur_try": 55.8,
+        "emtia_fiyatlari": {
+          "Petrol": 112.5,
+          "Çelik": 900.0,
+          "Bakır": 13500.0,
+          "Buğday": 330.0
+        },
+        "toplam_baz_maliyet_tl": 11493200.49,
+        "toplam_uyarlanmis_maliyet_tl": 13504510.58,
+        "fark_tl": 2011310.09
+      }
+    ]
+  }
+}
