@@ -6,13 +6,16 @@ import xml.etree.ElementTree as ET
 import urllib.request
 import matplotlib.pyplot as plt
 
+# Dinamik dizin yönetimi (Scriptin bulunduğu dizine göre data ve visuals klasörlerini ayarlar)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+VISUALS_DIR = os.path.join(BASE_DIR, "visuals")
+
 def tcmb_kur_cek():
-    # TCMB günlük kur XML adresi
     url = "https://www.tcmb.gov.tr/kurlar/today.xml"
     fallback_url = "https://open.er-api.com/v6/latest/USD"
     kurlar = {"USD": 35.5, "EUR": 37.2}
     
-    # 1. TCMB'den kur çekmeyi dene
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req, timeout=15) as response:
@@ -29,7 +32,6 @@ def tcmb_kur_cek():
     except Exception as e:
         print(f"TCMB'den kur çekilemedi (SSL/Timeout): {e}. Yedek API'ye geçiliyor...")
 
-    # 2. Yedek API'den kur çekmeyi dene (open.er-api.com)
     try:
         req = urllib.request.Request(fallback_url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req, timeout=15) as response:
@@ -47,7 +49,6 @@ def tcmb_kur_cek():
     return kurlar["USD"], kurlar["EUR"]
 
 def emtia_fiyatlari_al():
-    # Canlı emtia çekilemezse referans baz fiyatlar ($)
     return {
         "Petrol": 75.0,
         "Çelik": 600.0,
@@ -55,7 +56,10 @@ def emtia_fiyatlari_al():
         "Buğday": 220.0
     }
 
-def tedarik_planini_hesapla(csv_yol="data/tedarik_siparisleri.csv", sok_yuzde_listesi=[0, 10, 25, 50]):
+def tedarik_planini_hesapla(csv_yol=None, sok_yuzde_listesi=[0, 10, 25, 50]):
+    if csv_yol is None:
+        csv_yol = os.path.join(DATA_DIR, "tedarik_siparisleri.csv")
+    
     siparisler = []
     baz_maliyet = 0.0
     try:
@@ -66,18 +70,16 @@ def tedarik_planini_hesapla(csv_yol="data/tedarik_siparisleri.csv", sok_yuzde_li
                 baz_maliyet += tutar
                 siparisler.append(row)
     except Exception as e:
-        print(f"CSV okuma hatası: {e}")
+        print(f"CSV okuma hatası ({csv_yol}): {e}")
         baz_maliyet = 1000000.0
 
     usd_ref, eur_ref = tcmb_kur_cek()
     emtia_ref = emtia_fiyatlari_al()
 
-    doviz_maruziyet_orani = 0.35  # %35 döviz/emtia duyarlılığı
+    doviz_maruziyet_orani = 0.35
 
     senaryolar = []
     for sok in sok_yuzde_listesi:
-        # Şok etkisi: Kur ve emtia fiyatları %sok oranında artar
-        # Uyarlanmış maliyet: Baz maliyet * (1 + doviz_maruziyet_orani * (sok / 100))
         faktor = 1.0 + (doviz_maruziyet_orani * (sok / 100.0))
         uyarlanmis_maliyet = baz_maliyet * faktor
 
@@ -100,7 +102,7 @@ def tedarik_planini_hesapla(csv_yol="data/tedarik_siparisleri.csv", sok_yuzde_li
     }
 
 def grafik_uret(sonuclar):
-    os.makedirs("outputs", exist_ok=True)
+    os.makedirs(VISUALS_DIR, exist_ok=True)
     
     soklar = [s["sok_orani_yuzde"] for s in sonuclar["senaryolar"]]
     maliyetler = [s["toplam_uyarlanmis_maliyet_tl"] / 1_000_000.0 for s in sonuclar["senaryolar"]]
@@ -117,7 +119,7 @@ def grafik_uret(sonuclar):
         plt.annotate(f"{txt:.3f}M TL", (soklar[i], maliyetler[i]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=9)
 
     plt.tight_layout()
-    plt.savefig("outputs/kur_emtia_sok_simulasyonu.png", dpi=300)
+    plt.savefig(os.path.join(VISUALS_DIR, "kur_emtia_sok_simulasyonu.png"), dpi=300)
     plt.close()
 
 def main():
@@ -129,7 +131,7 @@ def main():
         "alici": "ajan3",
         "asama": "isleme",
         "zaman": datetime.now().astimezone().isoformat(),
-        "kaynak": "data/tedarik_siparisleri.csv",
+        "kaynak": "group-z/data/tedarik_siparisleri.csv",
         "durum": "kabul",
         "icerik": {
             "ozet": {
@@ -142,8 +144,8 @@ def main():
         }
     }
 
-    os.makedirs("data", exist_ok=True)
-    with open("data/simulasyon_sonuc.json", "w", encoding="utf-8") as f:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(os.path.join(DATA_DIR, "simulasyon_sonuc.json"), "w", encoding="utf-8") as f:
         json.dump(zarf, f, ensure_ascii=False, indent=2)
 
     grafik_uret(sim_veri)
@@ -154,7 +156,7 @@ def main():
     for s in sim_veri["senaryolar"]:
         print(f"%{int(s['sok_orani_yuzde']):<10} | {s['kur_usd_try']:<10.2f} | {s['kur_eur_try']:<10.2f} | {s['toplam_uyarlanmis_maliyet_tl']:<25,.2f} | {s['fark_tl']:<15,.2f}")
     print("-" * 85)
-    print("Çıktılar kaydedildi: data/simulasyon_sonuc.json ve outputs/kur_emtia_sok_simulasyonu.png")
+    print(f"Çıktılar kaydedildi: {os.path.join(DATA_DIR, 'simulasyon_sonuc.json')} ve {os.path.join(VISUALS_DIR, 'kur_emtia_sok_simulasyonu.png')}")
 
 if __name__ == "__main__":
     main()
