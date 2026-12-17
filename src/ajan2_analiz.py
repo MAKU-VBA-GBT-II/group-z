@@ -266,6 +266,7 @@ def tedarik_planini_hesapla(
         "alici": "ajan3",
         "asama": "teslim",
         "durum": "onay",
+        "zaman": uretim_zamani,
         "uretim_zamani": uretim_zamani,
         "kaynak": kaynak_ozet,
         "referans_mesaj_id": piyasa["mesaj_id"],
