@@ -9,10 +9,13 @@ import matplotlib.pyplot as plt
 def tcmb_kur_cek():
     # TCMB günlük kur XML adresi
     url = "https://www.tcmb.gov.tr/kurlar/today.xml"
+    fallback_url = "https://open.er-api.com/v6/latest/USD"
     kurlar = {"USD": 35.5, "EUR": 37.2}
+    
+    # 1. TCMB'den kur çekmeyi dene
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=5) as response:
+        with urllib.request.urlopen(req, timeout=15) as response:
             xml_data = response.read()
         root = ET.fromstring(xml_data)
         for currency in root.findall('Currency'):
@@ -21,8 +24,26 @@ def tcmb_kur_cek():
                 forex_selling = currency.find('ForexSelling')
                 if forex_selling is not None and forex_selling.text:
                     kurlar[code] = float(forex_selling.text.replace(',', '.'))
+        print("Kurlar TCMB üzerinden başarıyla çekildi.")
+        return kurlar["USD"], kurlar["EUR"]
     except Exception as e:
-        print(f"Canlı kur çekilemedi, fallback değerler kullanılıyor: {e}")
+        print(f"TCMB'den kur çekilemedi (SSL/Timeout): {e}. Yedek API'ye geçiliyor...")
+
+    # 2. Yedek API'den kur çekmeyi dene (open.er-api.com)
+    try:
+        req = urllib.request.Request(fallback_url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            data = json.loads(response.read().decode())
+            if data.get("result") == "success":
+                usd_try = float(data["rates"]["TRY"])
+                eur_usd = float(data["rates"]["EUR"])
+                kurlar["USD"] = usd_try
+                kurlar["EUR"] = round(usd_try / eur_usd, 4)
+                print("Kurlar yedek API (open.er-api.com) üzerinden çekildi.")
+                return kurlar["USD"], kurlar["EUR"]
+    except Exception as e:
+        print(f"Yedek API'den de kur çekilemedi: {e}. Varsayılan statik değerler kullanılıyor.")
+
     return kurlar["USD"], kurlar["EUR"]
 
 def emtia_fiyatlari_al():

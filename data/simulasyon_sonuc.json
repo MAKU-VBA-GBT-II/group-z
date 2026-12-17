@@ -1,23 +1,23 @@
 {
-  "mesaj_id": "msg-sim-20261217143509",
+  "mesaj_id": "msg-sim-20261217145305",
   "gonderen": "ajan2",
   "alici": "ajan3",
   "asama": "isleme",
-  "zaman": "2026-12-17T14:35:09.169768+03:00",
+  "zaman": "2026-12-17T14:53:05.901532+03:00",
   "kaynak": "data/tedarik_siparisleri.csv",
   "durum": "kabul",
   "icerik": {
     "ozet": {
       "aciklama": "Kur ve Emtia Şok Simülasyonu (%0, +%10, +%25, +%50)",
-      "referans_kur_usd_try": 35.5,
-      "referans_kur_eur_try": 37.2,
+      "referans_kur_usd_try": 51.2805,
+      "referans_kur_eur_try": 54.9839,
       "doviz_maruziyet_orani": 0.35
     },
     "cekirdek": [
       {
         "sok_orani_yuzde": 0.0,
-        "kur_usd_try": 35.5,
-        "kur_eur_try": 37.2,
+        "kur_usd_try": 51.2805,
+        "kur_eur_try": 54.9839,
         "emtia_fiyatlari": {
           "Petrol": 75.0,
           "Çelik": 600.0,
@@ -30,8 +30,8 @@
       },
       {
         "sok_orani_yuzde": 10.0,
-        "kur_usd_try": 39.05,
-        "kur_eur_try": 40.92,
+        "kur_usd_try": 56.4086,
+        "kur_eur_try": 60.4823,
         "emtia_fiyatlari": {
           "Petrol": 82.5,
           "Çelik": 660.0,
@@ -44,8 +44,8 @@
       },
       {
         "sok_orani_yuzde": 25.0,
-        "kur_usd_try": 44.375,
-        "kur_eur_try": 46.5,
+        "kur_usd_try": 64.1006,
+        "kur_eur_try": 68.7299,
         "emtia_fiyatlari": {
           "Petrol": 93.75,
           "Çelik": 750.0,
@@ -58,8 +58,8 @@
       },
       {
         "sok_orani_yuzde": 50.0,
-        "kur_usd_try": 53.25,
-        "kur_eur_try": 55.8,
+        "kur_usd_try": 76.9207,
+        "kur_eur_try": 82.4758,
         "emtia_fiyatlari": {
           "Petrol": 112.5,
           "Çelik": 900.0,
