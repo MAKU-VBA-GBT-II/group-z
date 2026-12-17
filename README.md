@@ -18,7 +18,7 @@ VBA II (Veri Bilimi ve Analitik) dersi kapsamındaki **veri şirketi ve çok aja
 - **Güncel Veri Sözlüğü:** [`docs/veri-sozlugu.md`](docs/veri-sozlugu.md)
 - **Simülasyon Betiği:** [`src/veri_uret.py`](src/veri_uret.py)
 - **Örnek Sentetik Veri:** [`data/tedarik_siparisleri.csv`](data/tedarik_siparisleri.csv)
-- **Örnek Yapılandırma:** [`data/ornek_konfigurasyon.json`](data/ornek_konfigurasyon.json)
+- **Örnek Yapılandırma:** [`config.example.json`](config.example.json)
 
 ### Görev 3 Rol ve Abonelik Dağılımı
 

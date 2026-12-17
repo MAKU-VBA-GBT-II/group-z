@@ -120,6 +120,29 @@ class ZincirTest(unittest.TestCase):
             self.assertIn("alici", hata)
             self.assertIn("ajan1", hata)
 
+    def test_7_maskeleme_macos_yolu(self):
+        # İH3: macOS yolu maskelenmeli (Windows desenine tutarlı: kullanıcı adı segmenti)
+        self.assertEqual(cekirdek.maskele("/Users/ayse"), "/Users/***")
+        self.assertNotIn("ayse", cekirdek.maskele("/Users/ayse/proje"))
+        self.assertIn("/Users/***/proje", cekirdek.maskele("/Users/ayse/proje"))
+        # Windows/git-bash/home desenleri hâlâ çalışmalı (mevcut mantık korunuyor)
+        self.assertNotIn("iremd", cekirdek.maskele("C:\\Users\\iremd\\x.json"))
+        self.assertNotIn("iremd", cekirdek.maskele("/c/Users/iremd/log.json"))
+        self.assertNotIn("osman", cekirdek.maskele("/home/osman/dosya"))
+
+    def test_8_maskeleme_json_anahtar_degerleri(self):
+        ornek = json.dumps({"userId": "12345", "organizationId": "org-9", "email": "ayse@ornek.com", "isim": "Ayse"},
+                           ensure_ascii=False)
+        maskeli = cekirdek.maskele(ornek)
+        self.assertNotIn("12345", maskeli)
+        self.assertNotIn("org-9", maskeli)
+        self.assertNotIn("ayse@ornek.com", maskeli)
+        self.assertIn('"userId": "***"', maskeli)
+        self.assertIn('"organizationId": "***"', maskeli)
+        self.assertIn('"email": "***"', maskeli)
+        # Maskeleme kapsamı dışı alan değeri dokunulmadan kalmalı
+        self.assertIn("Ayse", maskeli)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
