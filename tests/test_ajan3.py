@@ -1,0 +1,100 @@
+import json
+import pytest
+import subprocess
+from pathlib import Path
+
+def test_ajan3_cross_validation_failure(tmp_path):
+    # Setup: Create inconsistent Ajan 2, Ajan 1 and CSV files
+    ajan1_path = tmp_path / "ajan1.json"
+    ajan2_path = tmp_path / "ajan2.json"
+    csv_path = tmp_path / "siparisler.csv"
+    output_path = tmp_path / "output.json"
+    
+    ajan1_path.write_text(json.dumps({
+        "icerik": {
+            "ozet": {
+                "referans_kur_usd_try": 35.0,
+                "referans_kur_eur_try": 37.0
+            }
+        }
+    }), encoding="utf-8")
+    
+    # Ajan 2 reports DIFFERENT rates
+    ajan2_path.write_text(json.dumps({
+        "mesaj_id": "msg-a2-test",
+        "gonderen": "ajan2",
+        "durum": "onay",
+        "icerik": {
+            "ozet": {
+                "toplam_baz_maliyet_tl": 1000.0,
+                "referans_kur_usd_try": 40.0, # Tutarsız
+                "referans_kur_eur_try": 42.0  # Tutarsız
+            },
+            "tedarik_plani": []
+        }
+    }), encoding="utf-8")
+    
+    csv_path.write_text("siparis_id,toplam_tutar_tl\nSIP-001,1000.0", encoding="utf-8")
+    
+    # Run ajan3_denetim.py
+    cmd = [
+        "python", "src/ajan3_denetim.py",
+        "--girdi", str(ajan2_path),
+        "--ajan1", str(ajan1_path),
+        "--siparisler", str(csv_path),
+        "--cikti", str(output_path)
+    ]
+    
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    
+    # Validate: Should be REJECTED
+    assert output_path.exists()
+    output_data = json.loads(output_path.read_text(encoding="utf-8"))
+    assert output_data["durum"] == "red"
+    assert "Çapraz doğrulama tutarsızlığı" in output_data["gerekce"]
+    assert any(s["alan"] == "referans_kur_usd_try" for s in output_data["sorunlu_alanlar"])
+    assert output_data["hedef_ajan"] == "ajan2"
+
+def test_ajan3_dynamic_tables(tmp_path):
+    # Setup: Valid files with multiple orders to check table calculation
+    ajan2_path = tmp_path / "ajan2.json"
+    output_path = tmp_path / "output.json"
+    rapor_path = tmp_path / "rapor.md"
+    
+    ajan2_path.write_text(json.dumps({
+        "mesaj_id": "msg-a2-test-dynamic",
+        "gonderen": "ajan2",
+        "durum": "onay",
+        "icerik": {
+            "ozet": {"toplam_baz_maliyet_tl": 1000.0},
+            "tedarik_plani": [
+                {"siparis_id": "S1", "ilgili_emtia": "Çelik", "onerilen_tedarikci": "T1", "toplam_tutar_tl": 600.0},
+                {"siparis_id": "S2", "ilgili_emtia": "Bakır", "onerilen_tedarikci": "T2", "toplam_tutar_tl": 400.0}
+            ]
+        }
+    }), encoding="utf-8")
+    
+    cmd = [
+        "python", "src/ajan3_denetim.py",
+        "--girdi", str(ajan2_path),
+        "--cikti", str(output_path),
+        "--rapor", str(rapor_path)
+    ]
+    
+    subprocess.run(cmd, check=True)
+    
+    output_data = json.loads(output_path.read_text(encoding="utf-8"))
+    assert output_data["durum"] == "onay"
+    # Rename check: icerik instead of sonuc
+    assert "icerik" in output_data
+    assert "emtia_ozeti" in output_data["icerik"]
+    
+    # Check table content
+    emtia_ozeti = output_data["icerik"]["emtia_ozeti"]
+    assert any(e["emtia"] == "Çelik" and e["pay_yuzde"] == 60.0 for e in emtia_ozeti)
+    assert any(e["emtia"] == "Bakır" and e["pay_yuzde"] == 40.0 for e in emtia_ozeti)
+    
+    # Check report content
+    rapor_content = rapor_path.read_text(encoding="utf-8")
+    assert "| Çelik | 600.00 | %60.0 |" in rapor_content
+    assert "Raporlama Zamanı:" in rapor_content

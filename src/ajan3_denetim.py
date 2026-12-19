@@ -80,12 +80,24 @@ def denetim_calistir(
     ozet = veri["icerik"]["ozet"]
     ihlal_listesi: list[dict[str, Any]] = []
 
+    # Dinamik tablo verileri için hazırlık
+    emtia_toplamlar = defaultdict(float)
+    tedarikci_dagilimi = defaultdict(float)
+    toplam_maliyet = 0.0
+
     for satir in plan:
         sid = satir.get("siparis_id", "bilinmiyor")
         kur_pct = float(satir.get("kur_degisim_yuzde", 0.0))
         emtia_pct = float(satir.get("emtia_fiyat_sapma_yuzde", 0.0))
         liman_risk = float(satir.get("liman_risk_katsayisi", 1.0))
         liman_aksama = bool(satir.get("liman_aksama_riski", False))
+        tutar = float(satir.get("toplam_tutar_tl", 0.0))
+        emtia = satir.get("ilgili_emtia", "Diğer")
+        tedarikci = satir.get("onerilen_tedarikci", "Bilinmiyor")
+
+        emtia_toplamlar[emtia] += tutar
+        tedarikci_dagilimi[tedarikci] += tutar
+        toplam_maliyet += tutar
 
         if abs(kur_pct) > kur_esik:
             ihlal_listesi.append({"siparis_id": sid, "alan": "kur_degisim_yuzde", "beklenen": f"<= %{kur_esik}", "gelen": kur_pct})
@@ -102,8 +114,18 @@ def denetim_calistir(
             kaynak_yol
         )
 
-    # Onay Çıktısı - Issue #49: alici: kullanici, uretim_zamani -> zaman
+    # Dinamik tablolar
+    emtia_ozeti = [
+        {"emtia": k, "tutar_tl": v, "pay_yuzde": (v / toplam_maliyet * 100) if toplam_maliyet > 0 else 0}
+        for k, v in emtia_toplamlar.items()
+    ]
+    onerilen_tedarikci_dagilimi = [
+        {"tedarikci": k, "tutar_tl": v, "pay_yuzde": (v / toplam_maliyet * 100) if toplam_maliyet > 0 else 0}
+        for k, v in tedarikci_dagilimi.items()
+    ]
+
     zaman = simdi_iso()
+    # Onay Çıktısı - Issue #77: sonuc -> icerik
     return {
         "mesaj_id": f"msg-a3-onay-{datetime.now().strftime('%Y%m%d%H%M%S')}",
         "referans_mesaj_id": veri["mesaj_id"],
@@ -118,34 +140,135 @@ def denetim_calistir(
             "emtia_sapma_esik_yuzde": emtia_esik,
             "liman_maks_katsayi": 1.5,
         },
-        "sonuc": {
+        "icerik": {
             "toplam_denetlenen_siparis": len(plan),
             "ihlal_sayisi": 0,
             "risk_durumu": "Düşük / Kabul Edilebilir",
             "ozet": ozet,
-            "kaynak": ozet["kaynak"],
+            "emtia_ozeti": emtia_ozeti,
+            "onerilen_tedarikci_dagilimi": onerilen_tedarikci_dagilimi,
+            "kaynak": ozet.get("kaynak", "bilinmiyor"),
             "zaman": zaman,
         },
     }
 
 def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
-    sonuc = onay_cikti["sonuc"]
-    ozet = sonuc["ozet"]
+    icerik = onay_cikti["icerik"]
+    ozet = icerik["ozet"]
+    
+    emtia_tablo = "| Emtia | Tutar (TL) | Pay (%) |\n|---|---|---|\n"
+    for e in icerik.get("emtia_ozeti", []):
+        emtia_tablo += f"| {e['emtia']} | {e['tutar_tl']:,.2f} | %{e['pay_yuzde']:.1f} |\n"
+
+    tedarikci_tablo = "| Tedarikçi | Tutar (TL) | Pay (%) |\n|---|---|---|\n"
+    for t in icerik.get("onerilen_tedarikci_dagilimi", []):
+        tedarikci_tablo += f"| {t['tedarikci']} | {t['tutar_tl']:,.2f} | %{t['pay_yuzde']:.1f} |\n"
+
     return f"""# Yönetici Tedarik Risk Denetim Raporu (Ajan 3)
 
 - **Rapor Kimliği:** `{onay_cikti['mesaj_id']}`
 - **Denetim Durumu:** **ONAYLANDI**
-- **Üretim Zamanı:** `{onay_cikti['zaman']}`
+- **Kaynak:** `{icerik.get('kaynak', 'Bilinmiyor')}`
+- **Raporlama Zamanı:** `{onay_cikti['zaman']}`
 
 ## 1. Maliyet Özeti
-- Toplam Baz Maliyet: {ozet['toplam_baz_maliyet_tl']:,.2f} TL
-- Döviz Maruziyet Oranı: %{ozet['doviz_maruziyet_orani'] * 100:.2f}
+- Toplam Baz Maliyet: {ozet.get('toplam_baz_maliyet_tl', 0):,.2f} TL
+- Toplam Uyarlanmış Maliyet: {ozet.get('toplam_uyarlanmis_maliyet_tl', 0):,.2f} TL
+- Döviz Maruziyet Oranı: %{ozet.get('doviz_maruziyet_orani', 0) * 100:.2f}
+
+## 2. Emtia Kırılımı
+{emtia_tablo}
+
+## 3. Tedarikçi Dağılımı
+{tedarikci_tablo}
+
+---
+*Bu rapor Ajan 3 tarafından otomatik olarak üretilmiştir.*
+*Kaynak: {icerik.get('kaynak')} | Zaman: {icerik.get('zaman')}*
 """
+
+def capraz_dogrulama(
+    a2_veri: dict[str, Any],
+    a1_path: str | None,
+    csv_path: str | None
+) -> tuple[bool, dict[str, Any] | None]:
+    if not a1_path or not csv_path:
+        return True, None # Opsiyonel doğrulama
+
+    try:
+        a2_ozet = a2_veri["icerik"]["ozet"]
+        a2_plan = a2_veri["icerik"]["tedarik_plani"]
+        
+        # Ajan 1 JSON Yükle
+        with open(a1_path, "r", encoding="utf-8") as f:
+            a1_veri = json.load(f)
+        
+        # CSV Yükle (Basit satır sayımı ve toplam tutar)
+        csv_satirlar = Path(csv_path).read_text(encoding="utf-8").splitlines()
+        csv_baslik = csv_satirlar[0].split(",")
+        tutar_idx = csv_baslik.index("toplam_tutar_tl")
+        csv_toplam_tutar = 0.0
+        for satir in csv_satirlar[1:]:
+            if satir.strip():
+                csv_toplam_tutar += float(satir.split(",")[tutar_idx])
+        
+        sorunlar = []
+        
+        # 1. Sipariş Sayısı (CSV vs Ajan 2 Planı)
+        # CSV'de başlık dahil değilse: len(csv_satirlar) - 1
+        csv_sip_sayisi = len([s for s in csv_satirlar[1:] if s.strip()])
+        if csv_sip_sayisi != len(a2_plan):
+            sorunlar.append({
+                "alan": "siparis_sayisi",
+                "beklenen": csv_sip_sayisi,
+                "gelen": len(a2_plan)
+            })
+
+        # 2. Toplam Baz Maliyet
+        if abs(csv_toplam_tutar - a2_ozet["toplam_baz_maliyet_tl"]) > 1.0:
+            sorunlar.append({
+                "alan": "toplam_baz_maliyet_tl",
+                "beklenen": csv_toplam_tutar,
+                "gelen": a2_ozet["toplam_baz_maliyet_tl"]
+            })
+
+        # 3. Kurlar (Ajan 1 vs Ajan 2)
+        # Ajan 1'in yapısını varsayalım: icerik.ozet veya direkt root
+        a1_ozet = a1_veri.get("icerik", {}).get("ozet", a1_veri)
+        for kur_alan in ["referans_kur_usd_try", "referans_kur_eur_try"]:
+            a1_kur = a1_ozet.get(kur_alan)
+            a2_kur = a2_ozet.get(kur_alan)
+            if a1_kur and a2_kur and abs(a1_kur - a2_kur) > 0.0001:
+                sorunlar.append({
+                    "alan": kur_alan,
+                    "beklenen": a1_kur,
+                    "gelen": a2_kur
+                })
+
+        if sorunlar:
+            return False, red_zarfi_olustur(
+                a2_veri["mesaj_id"], a2_veri["gonderen"], "ajan2",
+                "Çapraz doğrulama tutarsızlığı: Ajan 1 ve CSV verileri Ajan 2 planı ile uyuşmuyor.",
+                sorunlar,
+                f"{a1_path}, {csv_path}"
+            )
+
+    except Exception as e:
+        return False, red_zarfi_olustur(
+            a2_veri["mesaj_id"], a2_veri["gonderen"], "ajan2",
+            f"Çapraz doğrulama sırasında hata oluştu: {str(e)}",
+            [{"alan": "sistem", "hata": str(e)}],
+            f"{a1_path}, {csv_path}"
+        )
+    
+    return True, None
 
 def main():
     kok = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser()
     parser.add_argument("--girdi", default=str(kok / "data" / "ajan2_cikti.json"))
+    parser.add_argument("--ajan1", help="Doğrulama için Ajan 1 JSON dosyası")
+    parser.add_argument("--siparisler", help="Doğrulama için sipariş CSV dosyası")
     parser.add_argument("--cikti", default=str(kok / "data" / "ajan3_onay_cikti.json"))
     parser.add_argument("--rapor", default=str(kok / "reports" / "ajan3_onay_raporu.md"))
     args = parser.parse_args()
@@ -155,12 +278,19 @@ def main():
         return
 
     veri = json.loads(Path(args.girdi).read_text(encoding="utf-8"))
-    gecerli, red = plan_girdisini_dogrula(veri, args.girdi)
     
+    # 1. Şema Doğrulama
+    gecerli, red = plan_girdisini_dogrula(veri, args.girdi)
     if not gecerli:
         sonuc = red
     else:
-        sonuc = denetim_calistir(veri, args.girdi)
+        # 2. Çapraz Doğrulama (#79)
+        dogrulanmis, c_red = capraz_dogrulama(veri, args.ajan1, args.siparisler)
+        if not dogrulanmis:
+            sonuc = c_red
+        else:
+            # 3. Risk Denetimi
+            sonuc = denetim_calistir(veri, args.girdi)
 
     Path(args.cikti).write_text(json.dumps(sonuc, ensure_ascii=False, indent=2), encoding="utf-8")
     if sonuc["durum"] == "onay":
