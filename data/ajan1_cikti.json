@@ -1,0 +1,40 @@
+{
+  "mesaj_id": "m-test-1",
+  "gonderen": "ajan1",
+  "alici": "ajan2",
+  "durum": "onay",
+  "uretim_zamani": "2026-12-03T11:10:38+03:00",
+  "icerik": {
+    "kurlar": [
+      {
+        "para_birimi": "USD",
+        "satis": 34.6,
+        "kaynak": "https://tcmb.gov.tr",
+        "uretim_zamani": "2026-12-03T11:10:38+03:00"
+      },
+      {
+        "para_birimi": "EUR",
+        "satis": 37.9,
+        "kaynak": "https://tcmb.gov.tr",
+        "uretim_zamani": "2026-12-03T11:10:38+03:00"
+      }
+    ],
+    "emtialar": [
+      {
+        "emtia_adi": "Çelik",
+        "gunluk_degisim_yuzde": 1.2,
+        "kaynak": "https://lme.com",
+        "uretim_zamani": "2026-12-03T11:10:38+03:00"
+      }
+    ],
+    "liman_duyurulari": [
+      {
+        "liman_adi": "Mersin",
+        "durum": "Normal",
+        "risk_katsayisi": 1.0,
+        "kaynak": "https://tcdd.gov.tr",
+        "uretim_zamani": "2026-12-03T11:10:38+03:00"
+      }
+    ]
+  }
+}

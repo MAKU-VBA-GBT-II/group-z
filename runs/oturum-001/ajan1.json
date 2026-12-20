@@ -1,0 +1,133 @@
+{
+  "mesaj_id": "msg-a1-20261209003539",
+  "gonderen": "ajan1",
+  "alici": "ajan2",
+  "asama": "alma",
+  "zaman": "2026-12-09T00:35:39+03:00",
+  "kaynak": "TCMB + Trading Economics + T.C. Denizcilik GM",
+  "icerik": {
+    "kaynaklar": [
+      "https://www.tcmb.gov.tr/kurlar/today.xml",
+      "https://tradingeconomics.com/commodities",
+      "https://denizcilik.uab.gov.tr/duyurular"
+    ],
+    "kurlar": [
+      {
+        "para_birimi": "USD",
+        "alis": 50.955,
+        "satis": 51.0468,
+        "tarih": "2026-12-08",
+        "kaynak": "https://www.tcmb.gov.tr/kurlar/today.xml",
+        "uretim_zamani": "2026-12-09T00:35:21+03:00"
+      },
+      {
+        "para_birimi": "EUR",
+        "alis": 55.315,
+        "satis": 55.4147,
+        "tarih": "2026-12-08",
+        "kaynak": "https://www.tcmb.gov.tr/kurlar/today.xml",
+        "uretim_zamani": "2026-12-09T00:35:21+03:00"
+      }
+    ],
+    "emtialar": [
+      {
+        "emtia_adi": "Alüminyum",
+        "kaynak_emtia_kodu": "Aluminum",
+        "birim_fiyat_usd": 2818.9,
+        "birim": "USD/T",
+        "gunluk_degisim_yuzde": 0.81,
+        "tarih": "2026-12-09",
+        "kaynak": "https://tradingeconomics.com/commodities",
+        "uretim_zamani": "2026-12-09T00:35:33+03:00"
+      },
+      {
+        "emtia_adi": "Bakır",
+        "kaynak_emtia_kodu": "Copper",
+        "birim_fiyat_usd": 5.5092,
+        "birim": "USD/Lbs",
+        "gunluk_degisim_yuzde": 0.74,
+        "tarih": "2026-12-09",
+        "kaynak": "https://tradingeconomics.com/commodities",
+        "uretim_zamani": "2026-12-09T00:35:33+03:00"
+      },
+      {
+        "emtia_adi": "Çelik",
+        "kaynak_emtia_kodu": "Steel",
+        "birim_fiyat_usd": 2996.0,
+        "birim": "CNY/T",
+        "gunluk_degisim_yuzde": -0.13,
+        "tarih": "2026-12-09",
+        "kaynak": "https://tradingeconomics.com/commodities",
+        "uretim_zamani": "2026-12-09T00:35:33+03:00"
+      },
+      {
+        "emtia_adi": "Plastik / Polietilen",
+        "kaynak_emtia_kodu": "Naphtha",
+        "birim_fiyat_usd": 729.48,
+        "birim": "USD/T",
+        "gunluk_degisim_yuzde": -0.68,
+        "tarih": "2026-12-09",
+        "kaynak": "https://tradingeconomics.com/commodities",
+        "uretim_zamani": "2026-12-09T00:35:33+03:00"
+      },
+      {
+        "emtia_adi": "Ham Petrol / Nafta",
+        "kaynak_emtia_kodu": "Crude Oil",
+        "birim_fiyat_usd": 82.29,
+        "birim": "USD/Bbl",
+        "gunluk_degisim_yuzde": 0.86,
+        "tarih": "2026-12-09",
+        "kaynak": "https://tradingeconomics.com/commodities",
+        "uretim_zamani": "2026-12-09T00:35:33+03:00"
+      }
+    ],
+    "liman_duyurulari": [
+      {
+        "liman_adi": "Ambarlı Limanı (İstanbul)",
+        "durum": "Normal",
+        "risk_katsayisi": 1.0,
+        "baslik": "Aktif liman aksama duyurusu tespit edilmedi",
+        "tarih": "2026-12-09",
+        "kaynak": "https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-09T00:35:39+03:00"
+      },
+      {
+        "liman_adi": "Alsancak Limanı (İzmir)",
+        "durum": "Normal",
+        "risk_katsayisi": 1.0,
+        "baslik": "Aktif liman aksama duyurusu tespit edilmedi",
+        "tarih": "2026-12-09",
+        "kaynak": "https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-09T00:35:39+03:00"
+      },
+      {
+        "liman_adi": "Mersin Uluslararası Limanı",
+        "durum": "Normal",
+        "risk_katsayisi": 1.0,
+        "baslik": "Aktif liman aksama duyurusu tespit edilmedi",
+        "tarih": "2026-12-09",
+        "kaynak": "https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-09T00:35:39+03:00"
+      },
+      {
+        "liman_adi": "Samsunport Limanı",
+        "durum": "Normal",
+        "risk_katsayisi": 1.0,
+        "baslik": "Aktif liman aksama duyurusu tespit edilmedi",
+        "tarih": "2026-12-09",
+        "kaynak": "https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-09T00:35:39+03:00"
+      },
+      {
+        "liman_adi": "Derince Aktarma / Kocaeli",
+        "durum": "Normal",
+        "risk_katsayisi": 1.0,
+        "baslik": "Aktif liman aksama duyurusu tespit edilmedi",
+        "tarih": "2026-12-09",
+        "kaynak": "https://denizcilik.uab.gov.tr/duyurular",
+        "uretim_zamani": "2026-12-09T00:35:39+03:00"
+      }
+    ]
+  },
+  "durum": "kabul"
+}

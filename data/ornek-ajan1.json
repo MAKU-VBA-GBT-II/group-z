@@ -1,0 +1,16 @@
+{
+  "mesaj_id": "m-0001",
+  "gonderen": "ajan1",
+  "alici": "ajan2",
+  "asama": "alma",
+  "zaman": "2026-12-01T10:00:00+03:00",
+  "kaynak": "https://ornek-tedarikci.example/siparisler",
+  "icerik": {
+    "kayitlar": [
+      {"siparis_id": 1, "tedarikci": "T-01", "urun": "Vida M6", "miktar": 500, "teslim_gun": 4},
+      {"siparis_id": 2, "tedarikci": "T-02", "urun": "Somun M6", "miktar": 800, "teslim_gun": 7},
+      {"siparis_id": 3, "tedarikci": "T-01", "urun": "Pul 6mm", "miktar": -20, "teslim_gun": 3}
+    ]
+  },
+  "durum": "kabul"
+}
