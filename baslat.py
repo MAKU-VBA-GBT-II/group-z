@@ -6,7 +6,9 @@ bağımlılıklarını ve gerekiyorsa Playwright Chromium tarayıcısını yükl
 sonraki çalıştırmalarda kurulumu atlayıp programı .venv Python'u ile başlatır.
 
 Kullanım:
-    python baslat.py                # kurulum (gerekliyse) + Çekirdek
+    python baslat.py                # kurulum (gerekliyse) + Web GUI (varsayılan)
+    python baslat.py --web          # Web GUI'yi açıkça başlat
+    python baslat.py "görev metni"  # eski Çekirdek CLI akışı
     python baslat.py --sadece-kur   # yalnızca kurulum ve ortam doğrulaması
     python baslat.py --setup-only   # --sadece-kur ile aynı
 """
@@ -94,6 +96,15 @@ def main() -> None:
         help="Arayüzü açmadan yalnızca kurulum ve ortam doğrulaması yapar",
     )
     ayrastirici.add_argument(
+        "--web", action="store_true", help="Web GUI'yi açıkça başlat",
+    )
+    ayrastirici.add_argument(
+        "--port", type=int, default=8765, help="Web GUI portu (varsayılan: 8765)",
+    )
+    ayrastirici.add_argument(
+        "--no-browser", action="store_true", help="Tarayıcıyı otomatik açma",
+    )
+    ayrastirici.add_argument(
         "istek", nargs="*", help="Çekirdek'e iletilecek isteğe bağlı görev metni",
     )
     args = ayrastirici.parse_args()
@@ -102,6 +113,18 @@ def main() -> None:
     dogrula()
     if args.sadece_kur:
         print("[BASLAT] --sadece-kur: kurulum doğrulandı, program başlatılmıyor.")
+        return
+
+    if args.web or not args.istek:
+        sys.path.insert(0, str(KOK / "src"))
+        from arayuz import serve_web
+
+        serve_web(
+            kok=KOK,
+            python_executable=str(venv_python()),
+            port=args.port,
+            open_browser=not args.no_browser,
+        )
         return
 
     cekirdek = KOK / "src" / "cekirdek.py"
