@@ -8,6 +8,7 @@ Dört bileşen burada yoğunlaşır:
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import math
@@ -17,6 +18,7 @@ import signal
 import subprocess
 import tempfile
 import threading
+import time
 import uuid
 import webbrowser
 from email.parser import BytesParser
@@ -101,6 +103,75 @@ WEB_HOST = "127.0.0.1"
 DEFAULT_PRICE_THRESHOLD = 10.0
 DEFAULT_COMMODITY_THRESHOLD = 15.0
 MAX_FORM_BYTES = 10 * 1024 * 1024
+WEB_PERMISSION_TIMEOUT_SEC = 60
+
+
+def _ipc_write(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
+    temp.replace(path)
+
+
+def write_ipc_decision(directory: Path, request_key: str, decision: str) -> None:
+    if not re.fullmatch(r"[0-9a-f]{16}", request_key):
+        raise ValueError("geçersiz istek anahtarı")
+    if decision not in ("onayla", "reddet"):
+        raise ValueError("geçersiz karar")
+    _ipc_write(directory / f"decision-{request_key}.json", {"decision": decision})
+
+
+class WebIpcChannel:
+    """Web GUI ile çekirdek arasında gerçek olay ve karar dosyalarını paylaşır."""
+
+    def __init__(self, directory: Path) -> None:
+        self.directory = directory
+        self.directory.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._sequence = 0
+
+    @staticmethod
+    def key_for(request_id: Any) -> str:
+        return hashlib.sha256(str(request_id).encode("utf-8")).hexdigest()[:16]
+
+    def emit(self, event_type: str, **data: Any) -> None:
+        with self._lock:
+            self._sequence += 1
+            name = f"event-{self._sequence:06d}-{uuid.uuid4().hex[:8]}.json"
+            try:
+                _ipc_write(self.directory / name, {"type": event_type, **data})
+            except OSError:
+                pass
+
+    def permission_request(self, request_id: Any, **data: Any) -> str:
+        key = self.key_for(request_id)
+        self.emit("permission", request_key=key, request_id=str(request_id), **data)
+        return key
+
+    def wait_decision(self, request_id: Any, timeout: float = WEB_PERMISSION_TIMEOUT_SEC) -> str:
+        key = self.key_for(request_id)
+        decision_path = self.directory / f"decision-{key}.json"
+        deadline = time.monotonic() + timeout
+        while True:
+            if not self.directory.exists() or (self.directory / "shutdown.json").exists():
+                return "reddet"
+            if decision_path.exists():
+                try:
+                    data = json.loads(decision_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    return "reddet"
+                if not isinstance(data, dict) or not data:
+                    return "reddet"
+                return "onayla" if data.get("decision") == "onayla" else "reddet"
+            if time.monotonic() >= deadline:
+                return "reddet"
+            time.sleep(0.05)
+
+    def shutdown(self) -> None:
+        try:
+            _ipc_write(self.directory / "shutdown.json", {"shutdown": True})
+        except OSError:
+            pass
 
 
 def temiz_dosya_adi(ad: str) -> str:
@@ -150,11 +221,59 @@ WEB_INDEX = """<!doctype html>
 <button type="submit">Başlat</button>
 </form>
 <form method="post" action="/cancel"><button type="submit">İptal</button></form>
+<div>Ajan 1: <span id="status-ajan1"></span></div>
+<div>Ajan 2: <span id="status-ajan2"></span></div>
+<div>Ajan 3: <span id="status-ajan3"></span></div>
+<div id="permission-card"></div>
 <div id="status">__STATUS__</div>
 <script>
 function durumYaz(mesaj) {
     document.getElementById("status").textContent = mesaj;
 }
+function kararVer(key, karar) {
+    fetch("/permission/" + encodeURIComponent(key) + "/" + karar, {method: "POST"})
+        .then(olaylariYukle)
+        .catch(() => durumYaz("Karar gönderilemedi."));
+}
+async function olaylariYukle() {
+    try {
+        const response = await fetch("/events", {cache: "no-store"});
+        if (!response.ok) throw new Error("http");
+        const data = await response.json();
+        for (const [agent, status] of Object.entries(data.status || {})) {
+            const element = document.getElementById("status-" + agent);
+            if (element) element.textContent = status;
+        }
+        const card = document.getElementById("permission-card");
+        card.replaceChildren();
+        for (const request of data.permissions || []) {
+            const box = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = request.title || "İzin isteği";
+            box.appendChild(title);
+            const details = document.createElement("pre");
+            details.textContent = request.details || "";
+            box.appendChild(details);
+            const approve = document.createElement("button");
+            approve.textContent = "Onayla";
+            approve.addEventListener("click", () => kararVer(request.request_key, "onayla"));
+            box.appendChild(approve);
+            const reject = document.createElement("button");
+            reject.textContent = "Reddet";
+            reject.addEventListener("click", () => kararVer(request.request_key, "reddet"));
+            box.appendChild(reject);
+            card.appendChild(box);
+        }
+        if (data.warning) durumYaz(data.warning);
+    } catch (error) {
+        durumYaz("Bağlantı koptu; açık izin isteği reddedilecek.");
+    }
+}
+setInterval(olaylariYukle, 500);
+olaylariYukle();
+window.addEventListener("beforeunload", () => {
+    fetch("/cancel", {method: "POST", keepalive: true});
+});
 </script>
 </body>
 </html>
@@ -182,13 +301,23 @@ class WebGuiApplication:
         self.process: subprocess.Popen | None = None
         self.last_csv_path: Path | None = None
         self._lock = threading.Lock()
+        self.ipc_path: Path | None = None
+        self.events: list[dict[str, Any]] = []
+        self.pending_permissions: dict[str, dict[str, Any]] = {}
+        self.status_by_agent: dict[str, str] = {}
+        self.last_error = ""
+        self._event_keys: set[str] = set()
+        self._event_lock = threading.Lock()
 
     def _varsayilan_komut(self, csv_path: Path | None, fiyat: float, emtia: float) -> list[str]:
         gorev = (
             f"Sipariş CSV: {csv_path if csv_path else 'yok'}; "
             f"sipariş fiyat eşiği: {fiyat}%; emtia hareket eşiği: {emtia}%"
         )
-        return [self.python_executable, str(self.kok / "src" / "cekirdek.py"), "--is", gorev]
+        komut = [self.python_executable, str(self.kok / "src" / "cekirdek.py"), "--is", gorev]
+        if self.ipc_path is not None:
+            komut.extend(["--web-ipc-dir", str(self.ipc_path)])
+        return komut
 
     def _save_upload(self, dosya: tuple[str, bytes] | None) -> Path | None:
         if not dosya or not dosya[0]:
@@ -215,6 +344,14 @@ class WebGuiApplication:
             if self.process is not None and self.process.poll() is None:
                 raise RuntimeError("Bir süreç zaten çalışıyor")
             self.process = None
+            self.ipc_path = self.temp_path / f"run-{uuid.uuid4().hex}"
+            self.ipc_path.mkdir(parents=True, exist_ok=False)
+            with self._event_lock:
+                self.events = []
+                self.pending_permissions = {}
+                self.status_by_agent = {}
+                self.last_error = ""
+                self._event_keys = set()
             csv_path = self._save_upload(dosya)
             self.last_csv_path = csv_path
             komut = self.command_factory(csv_path, fiyat, emtia)
@@ -236,6 +373,76 @@ class WebGuiApplication:
                 "price_threshold": fiyat,
                 "commodity_threshold": emtia,
             }
+
+    def _reject_pending(self) -> None:
+        if self.ipc_path is None:
+            return
+        with self._event_lock:
+            keys = list(self.pending_permissions)
+            self.pending_permissions.clear()
+        for key in keys:
+            try:
+                write_ipc_decision(self.ipc_path, key, "reddet")
+            except OSError:
+                pass
+        try:
+            _ipc_write(self.ipc_path / "shutdown.json", {"shutdown": True})
+        except OSError:
+            pass
+
+    def refresh_events(self) -> None:
+        if self.ipc_path is None:
+            return
+        with self._event_lock:
+            for file in sorted(self.ipc_path.glob("event-*.json")):
+                if file.name in self._event_keys:
+                    continue
+                self._event_keys.add(file.name)
+                try:
+                    event = json.loads(file.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    self.last_error = "Olay akışı okunamadı"
+                    continue
+                if not isinstance(event, dict):
+                    continue
+                self.events.append(event)
+                event_type = event.get("type")
+                if event_type == "status" and event.get("agent") and event.get("status"):
+                    self.status_by_agent[str(event["agent"])] = str(event["status"])
+                elif event_type == "permission":
+                    key = event.get("request_key")
+                    if isinstance(key, str):
+                        self.pending_permissions[key] = event
+                elif event_type == "permission_result":
+                    key = event.get("request_key")
+                    if isinstance(key, str):
+                        self.pending_permissions.pop(key, None)
+        has_pending = bool(self.pending_permissions)
+        if has_pending and self.process is not None and self.process.poll() is not None:
+            self._reject_pending()
+            self.last_error = "Süreç kapandı; açık izin isteği reddedildi."
+
+    def snapshot(self) -> dict[str, Any]:
+        self.refresh_events()
+        with self._event_lock:
+            return {
+                "status": dict(self.status_by_agent),
+                "permissions": list(self.pending_permissions.values()),
+                "warning": self.last_error,
+            }
+
+    def decide(self, request_key: str, decision: str) -> bool:
+        if decision not in ("onayla", "reddet"):
+            raise ValueError("geçersiz karar")
+        with self._event_lock:
+            if request_key not in self.pending_permissions:
+                return False
+        if self.ipc_path is None:
+            return False
+        write_ipc_decision(self.ipc_path, request_key, decision)
+        with self._event_lock:
+            self.pending_permissions.pop(request_key, None)
+        return True
 
     @staticmethod
     def _taskkill(pid: int) -> None:
@@ -285,12 +492,13 @@ class WebGuiApplication:
     def cancel(self) -> bool:
         with self._lock:
             process = self.process
-            self.process = None
-            if process is None:
-                return False
-            if process.poll() is None:
+            self._reject_pending()
+            if process is not None and process.poll() is None:
                 self._terminate_tree(process)
-            return True
+            self.process = None
+            if process is not None:
+                self.last_error = "İptal edildi; açık izin istekleri reddedildi."
+            return process is not None
 
     def close(self) -> None:
         try:
@@ -332,6 +540,8 @@ def _handler(app: WebGuiApplication) -> type[BaseHTTPRequestHandler]:
             yol = urlsplit(self.path).path
             if yol in ("/", "/index.html"):
                 self._send(200, render_index().encode("utf-8"), "text/html; charset=utf-8")
+            elif yol == "/events":
+                self._json(200, app.snapshot())
             elif yol == "/health":
                 self._json(200, {"status": "ok"})
             else:
@@ -354,6 +564,13 @@ def _handler(app: WebGuiApplication) -> type[BaseHTTPRequestHandler]:
                     self._json(200, app.start(dosya, fiyat, emtia))
                 elif yol == "/cancel":
                     self._json(200, {"status": "cancelled" if app.cancel() else "no_process"})
+                elif yol.startswith("/permission/"):
+                    parts = yol.strip("/").split("/")
+                    if len(parts) != 3:
+                        self._json(404, {"error": "bulunamadı"})
+                        return
+                    changed = app.decide(parts[1], parts[2])
+                    self._json(200 if changed else 404, {"status": "recorded" if changed else "not_found"})
                 else:
                     self._json(404, {"error": "bulunamadı"})
             except (ValueError, RuntimeError):
