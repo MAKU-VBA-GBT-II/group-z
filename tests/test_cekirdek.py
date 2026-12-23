@@ -18,6 +18,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parent.parent
@@ -142,6 +143,62 @@ class ZincirTest(unittest.TestCase):
         self.assertIn('"email": "***"', maskeli)
         # Maskeleme kapsamı dışı alan değeri dokunulmadan kalmalı
         self.assertIn("Ayse", maskeli)
+
+
+class TestGuvenlik(unittest.TestCase):
+    def test_9_acp_env_api_anahtarlari_kaldirilir(self):
+        anahtarlar = (
+            "OPENAI_API_KEY",
+            "ANTHROPIC_API_KEY",
+            "MISTRAL_API_KEY",
+            "GEMINI_API_KEY",
+            "GOOGLE_API_KEY",
+            "MISTRAL_TOKEN",
+        )
+        with tempfile.TemporaryDirectory() as td:
+            acp = cekirdek.AcpCekirdek(Path(td), "sahte", [], "test")
+            with (
+                mock.patch.dict(cekirdek.os.environ, {k: "" for k in anahtarlar}, clear=True),
+                mock.patch.object(acp, "_komut_coz", return_value=["sahte"]),
+                mock.patch.object(cekirdek.subprocess, "Popen") as popen,
+                mock.patch.object(cekirdek.threading, "Thread"),
+            ):
+                popen.return_value.pid = 1
+                acp.baslat()
+                env = popen.call_args.kwargs["env"]
+                for anahtar in anahtarlar:
+                    self.assertNotIn(anahtar, env)
+
+    def test_10_bos_enter_red_doner(self):
+        with tempfile.TemporaryDirectory() as td:
+            acp = cekirdek.AcpCekirdek(Path(td), "sahte", [], "test", onay_modu="sor")
+            params = {
+                "toolCall": {"title": "test", "kind": "test", "rawInput": {}},
+                "options": [
+                    {"kind": "allow_once", "optionId": "allow"},
+                    {"kind": "reject_once", "optionId": "reject"},
+                ],
+            }
+            with (
+                mock.patch("builtins.input", return_value=""),
+                mock.patch.object(acp, "_gonder") as gonder,
+                mock.patch("builtins.print"),
+            ):
+                acp._izin_istegi_isle(1, params)
+            self.assertFalse(acp.kayit["izinler"][0]["onaylandi"])
+            self.assertEqual(gonder.call_args.args[0]["result"]["outcome"]["optionId"], "reject")
+
+    def test_11_terminal_create_izinsiz_baslamaz(self):
+        with tempfile.TemporaryDirectory() as td:
+            acp = cekirdek.AcpCekirdek(Path(td), "sahte", [], "test", onay_modu="sor")
+            with (
+                mock.patch("builtins.input", return_value=""),
+                mock.patch.object(cekirdek.subprocess, "Popen") as popen,
+                mock.patch.object(acp, "_gonder") as gonder,
+            ):
+                acp._istemci_araci_isle(1, "terminal/create", {"command": "echo"})
+            popen.assert_not_called()
+            self.assertIn("error", gonder.call_args.args[0])
 
 
 if __name__ == "__main__":

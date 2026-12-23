@@ -155,19 +155,23 @@ def kaynak_calistir(ad: str, fonksiyon: Callable[[], list[dict[str, Any]]],
 
 
 def robots_izinli_mi(url: str, user_agent: str = "*") -> bool:
-    """Hedef URL için robots.txt iznini denetler."""
+    """Hedef URL için robots.txt iznini denetler (fail-closed).
+
+    robots.txt okunamazsa (ağ hatası) ya da HTTP 200 dışı yanıt gelirse güvenli
+    tarafa geçilir ve False döner; yalnızca robots.txt başarıyla okunup izin
+    veriyorsa True döner.
+    """
     parsed = urlparse(url)
     robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
     rp = urllib.robotparser.RobotFileParser()
     try:
         resp = requests.get(robots_url, headers={"User-Agent": USER_AGENT}, timeout=10)
-        if resp.status_code == 200:
-            rp.parse(resp.text.splitlines())
-            return rp.can_fetch(user_agent, url)
-        # 404/erişilemeyen robots.txt durumunda açık kamusal sayfa kabul edilir
-        return True
+        if resp.status_code != 200:
+            return False  # 404/403/5xx: izin doğrulanamadı -> fail-closed
+        rp.parse(resp.text.splitlines())
+        return rp.can_fetch(user_agent, url)
     except Exception:
-        return True
+        return False  # ağ hatası/zaman aşımı: izin doğrulanamadı -> fail-closed
 
 
 def sayi_ayristir(metin: str) -> float | None:

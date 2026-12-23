@@ -114,6 +114,15 @@ class AcpCekirdek:
         """ACP ajan alt sürecini başlatır ve okuyucu thread'leri kurar."""
         tam_komut = self._komut_coz()
         env = os.environ.copy()
+        for anahtar in (
+            "OPENAI_API_KEY",
+            "ANTHROPIC_API_KEY",
+            "MISTRAL_API_KEY",
+            "GEMINI_API_KEY",
+            "GOOGLE_API_KEY",
+            "MISTRAL_TOKEN",
+        ):
+            env.pop(anahtar, None)
         env.setdefault("PYTHONIOENCODING", "utf-8")
         env.setdefault("PYTHONUTF8", "1")
         # .venv varsa yolu alt sürecin PATH'inin en başına ekle: ajan betikleri
@@ -292,7 +301,7 @@ class AcpCekirdek:
             print("  Karar : Otomatik onay verildi (--onay-modu otomatik)")
         else:
             cevap = input("  Bu aracın çalışmasına izin verilsin mi? [e/h]: ").strip().lower()
-            izin_ver = cevap in ("e", "evet", "y", "yes", "")
+            izin_ver = cevap in ("e", "evet", "y", "yes")
 
         outcome = self._izin_secenegi_sec(secenekler, izin_ver)
         self.kayit["izinler"].append(
@@ -323,6 +332,16 @@ class AcpCekirdek:
                 yol.write_text(params.get("content", ""), encoding="utf-8")
                 sonuc = {}
             elif method == "terminal/create":
+                cevap = input("  terminal/create komutuna izin verilsin mi? [e/h]: ").strip().lower()
+                if cevap not in ("e", "evet", "y", "yes"):
+                    self._gonder(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req_id,
+                            "error": {"code": -32000, "message": "terminal/create izni reddedildi"},
+                        }
+                    )
+                    return
                 tid = f"term-{uuid.uuid4().hex[:8]}"
                 cmd = [params["command"], *params.get("args", [])]
                 cwd = guvenli_yol_coz(self.kok_dizin, params.get("cwd") or ".")
