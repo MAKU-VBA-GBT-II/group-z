@@ -165,6 +165,26 @@ class CikisYoluTesti(unittest.TestCase):
             self.assertEqual(kod, 0)
             self.assertTrue((kok / "runs" / "oturum-test" / "ajan1.json").exists())
 
+class RobotsTesti(unittest.TestCase):
+    URL = "https://ornek.com/sayfa"
+
+    def test_ag_hatasinda_false_doner(self):
+        with mock.patch.object(a1.requests, "get",
+                               side_effect=a1.requests.ConnectionError("ağ yok")):
+            self.assertFalse(a1.robots_izinli_mi(self.URL))
+
+    def test_http_200_disinda_false_doner(self):
+        for kod in (403, 404, 500):
+            with self.subTest(kod=kod):
+                yanit = mock.Mock(status_code=kod, text="")
+                with mock.patch.object(a1.requests, "get", return_value=yanit):
+                    self.assertFalse(a1.robots_izinli_mi(self.URL))
+
+    def test_izin_veren_robots_true_doner(self):
+        yanit = mock.Mock(status_code=200, text="User-agent: *\nAllow: /")
+        with mock.patch.object(a1.requests, "get", return_value=yanit):
+            self.assertTrue(a1.robots_izinli_mi(self.URL))
+
 
 if __name__ == "__main__":
     unittest.main()
