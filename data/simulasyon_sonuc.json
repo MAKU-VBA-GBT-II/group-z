@@ -71,5 +71,7 @@
         "fark_tl": 2011310.09
       }
     ]
-  }
+  },
+  "referans_kur_kaynak": "TCMB today.xml (17.12.2026 tarihli örnek koşu)",
+  "referans_kur_tarih": "2026-12-17"
 }
