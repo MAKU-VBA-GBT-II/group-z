@@ -58,6 +58,60 @@ class WebIpcTest(unittest.TestCase):
             channel.shutdown()
             self.assertEqual(channel.wait_decision(request_id, timeout=1), "reddet")
 
+    def test_unique_key_per_request_and_single_use_decision(self):
+        # Eski karar tekrar kullanılamaz: her istek benzersiz anahtar alır,
+        # karar okununca dosya silinir, aynı anahtarla ikinci okuma reddedilir.
+        with tempfile.TemporaryDirectory() as td:
+            directory = Path(td)
+            channel = arayuz.WebIpcChannel(directory)
+            key1 = channel.permission_request("req-1", agent="ajan1")
+            key2 = channel.permission_request("req-1", agent="ajan2")
+            self.assertNotEqual(key1, key2)
+
+            arayuz.write_ipc_decision(directory, key1, "onayla", request_id="req-1")
+            self.assertEqual(
+                channel.wait_decision("req-1", timeout=0.01, request_key=key1), "onayla"
+            )
+            self.assertFalse((directory / f"decision-{key1}.json").exists())
+            # Aynı karar dosyası tekrar okunamaz -> timeout -> reddet
+            self.assertEqual(
+                channel.wait_decision("req-1", timeout=0.01, request_key=key1), "reddet"
+            )
+            # Aynı request_id'li ikinci istek eski onayı kullanamaz
+            self.assertEqual(
+                channel.wait_decision("req-1", timeout=0.01, request_key=key2), "reddet"
+            )
+
+    def test_wrong_request_id_rejected(self):
+        # Karar dosyasındaki request_id isteğinkiyle eşleşmiyorsa reddet.
+        with tempfile.TemporaryDirectory() as td:
+            directory = Path(td)
+            channel = arayuz.WebIpcChannel(directory)
+            key = channel.permission_request("req-1", agent="ajan1")
+            arayuz.write_ipc_decision(directory, key, "onayla", request_id="req-999")
+            self.assertEqual(
+                channel.wait_decision("req-1", timeout=0.01, request_key=key), "reddet"
+            )
+            self.assertFalse((directory / f"decision-{key}.json").exists())
+
+    def test_corrupt_file_and_timeout_rejected(self):
+        # Bozuk/eksik karar dosyası ve zaman aşımı fail-closed: reddet.
+        with tempfile.TemporaryDirectory() as td:
+            directory = Path(td)
+            channel = arayuz.WebIpcChannel(directory)
+            key = channel.permission_request("req-1", agent="ajan1")
+            decision_path = directory / f"decision-{key}.json"
+            for content in ("{bad", "", "[]", '{"decision":"onay"}', "{}"):
+                decision_path.write_text(content, encoding="utf-8")
+                self.assertEqual(
+                    channel.wait_decision("req-1", timeout=0.01, request_key=key), "reddet"
+                )
+                self.assertFalse(decision_path.exists())
+            # Karar dosyası yok, süre doldu -> reddet
+            self.assertEqual(
+                channel.wait_decision("req-1", timeout=0.01, request_key=key), "reddet"
+            )
+
     def test_core_permission_approve_and_reject(self):
         for decision, expected in (("onayla", True), ("reddet", False), ("onay", False)):
             with self.subTest(decision=decision), tempfile.TemporaryDirectory() as td:

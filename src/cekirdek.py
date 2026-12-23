@@ -309,7 +309,7 @@ class AcpCekirdek:
                     options=secenekler,
                 )
                 decision = self.web_channel.wait_decision(
-                    req_id, timeout=arayuz.WEB_PERMISSION_TIMEOUT_SEC
+                    req_id, timeout=arayuz.WEB_PERMISSION_TIMEOUT_SEC, request_key=request_key
                 )
             except Exception:
                 decision = "reddet"

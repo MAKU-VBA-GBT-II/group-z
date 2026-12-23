@@ -113,12 +113,15 @@ def _ipc_write(path: Path, data: dict[str, Any]) -> None:
     temp.replace(path)
 
 
-def write_ipc_decision(directory: Path, request_key: str, decision: str) -> None:
+def write_ipc_decision(directory: Path, request_key: str, decision: str, request_id: Any = None) -> None:
     if not re.fullmatch(r"[0-9a-f]{16}", request_key):
         raise ValueError("geçersiz istek anahtarı")
     if decision not in ("onayla", "reddet"):
         raise ValueError("geçersiz karar")
-    _ipc_write(directory / f"decision-{request_key}.json", {"decision": decision})
+    payload: dict[str, Any] = {"decision": decision}
+    if request_id is not None:
+        payload["request_id"] = str(request_id)
+    _ipc_write(directory / f"decision-{request_key}.json", payload)
 
 
 class WebIpcChannel:
@@ -144,12 +147,19 @@ class WebIpcChannel:
                 pass
 
     def permission_request(self, request_id: Any, **data: Any) -> str:
-        key = self.key_for(request_id)
+        # Her izin isteği için benzersiz anahtar üret; ajanın tekrarlayan
+        # request_id değerleri eski karar dosyalarıyla eşleşmesin.
+        key = self.key_for(f"{request_id}:{uuid.uuid4().hex}")
+        stale = self.directory / f"decision-{key}.json"
+        try:
+            stale.unlink()
+        except OSError:
+            pass
         self.emit("permission", request_key=key, request_id=str(request_id), **data)
         return key
 
-    def wait_decision(self, request_id: Any, timeout: float = WEB_PERMISSION_TIMEOUT_SEC) -> str:
-        key = self.key_for(request_id)
+    def wait_decision(self, request_id: Any, timeout: float = WEB_PERMISSION_TIMEOUT_SEC, request_key: str | None = None) -> str:
+        key = request_key if request_key is not None else self.key_for(request_id)
         decision_path = self.directory / f"decision-{key}.json"
         deadline = time.monotonic() + timeout
         while True:
@@ -159,8 +169,17 @@ class WebIpcChannel:
                 try:
                     data = json.loads(decision_path.read_text(encoding="utf-8"))
                 except (OSError, json.JSONDecodeError):
+                    data = None
+                # Karar tek kullanımlıktır: okunduktan sonra dosya silinir;
+                # silinemiyorsa fail-closed olarak reddet.
+                try:
+                    decision_path.unlink()
+                except OSError:
                     return "reddet"
                 if not isinstance(data, dict) or not data:
+                    return "reddet"
+                # Karar dosyasında request_id yazılıysa eşleşmesi şarttır.
+                if data.get("request_id") is not None and data.get("request_id") != str(request_id):
                     return "reddet"
                 return "onayla" if data.get("decision") == "onayla" else "reddet"
             if time.monotonic() >= deadline:
@@ -378,11 +397,14 @@ class WebGuiApplication:
         if self.ipc_path is None:
             return
         with self._event_lock:
-            keys = list(self.pending_permissions)
+            events = list(self.pending_permissions.values())
             self.pending_permissions.clear()
-        for key in keys:
+        for event in events:
+            key = event.get("request_key")
+            if not isinstance(key, str):
+                continue
             try:
-                write_ipc_decision(self.ipc_path, key, "reddet")
+                write_ipc_decision(self.ipc_path, key, "reddet", request_id=event.get("request_id"))
             except OSError:
                 pass
         try:
@@ -435,11 +457,12 @@ class WebGuiApplication:
         if decision not in ("onayla", "reddet"):
             raise ValueError("geçersiz karar")
         with self._event_lock:
-            if request_key not in self.pending_permissions:
+            event = self.pending_permissions.get(request_key)
+            if event is None:
                 return False
         if self.ipc_path is None:
             return False
-        write_ipc_decision(self.ipc_path, request_key, decision)
+        write_ipc_decision(self.ipc_path, request_key, decision, request_id=event.get("request_id"))
         with self._event_lock:
             self.pending_permissions.pop(request_key, None)
         return True
