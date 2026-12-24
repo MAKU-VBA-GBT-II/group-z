@@ -233,13 +233,13 @@ WEB_INDEX = """<!doctype html>
 <head><meta charset="utf-8"><title>Grup Z Web GUI</title></head>
 <body>
 <h1>Grup Z Web GUI</h1>
-<form method="post" action="/start" enctype="multipart/form-data">
+<form id="baslat-form">
 <label>Sipariş CSV: <input type="file" name="csv" accept=".csv"></label>
 <label>Sipariş fiyat eşiği (%): <input type="number" name="price_threshold" value="10" step="any" min="0"></label>
 <label>Emtia hareket eşiği (%): <input type="number" name="commodity_threshold" value="15" step="any" min="0"></label>
 <button type="submit">Başlat</button>
 </form>
-<form method="post" action="/cancel"><button type="submit">İptal</button></form>
+<form id="iptal-form"><button type="submit">İptal</button></form>
 <div>Ajan 1: <span id="status-ajan1"></span></div>
 <div>Ajan 2: <span id="status-ajan2"></span></div>
 <div>Ajan 3: <span id="status-ajan3"></span></div>
@@ -256,6 +256,35 @@ function kararVer(key, karar) {
         .then(olaylariYukle)
         .catch(() => durumYaz("Karar gönderilemedi."));
 }
+function baslat(event) {
+    event.preventDefault();
+    const form = document.getElementById("baslat-form");
+    durumYaz("Başlatılıyor...");
+    fetch("/start", {method: "POST", body: new FormData(form)})
+        .then((response) => response.json())
+        .then((data) => {
+            if (data.error) {
+                durumYaz("Hata: " + data.error);
+            } else {
+                durumYaz("Başlatıldı (pid: " + data.pid + ").");
+                olaylariYukle();
+            }
+        })
+        .catch(() => durumYaz("Başlatma isteği gönderilemedi."));
+}
+function iptal(event) {
+    event.preventDefault();
+    fetch("/cancel", {method: "POST"})
+        .then((response) => response.json())
+        .then(() => {
+            durumYaz("İptal isteği gönderildi.");
+            olaylariYukle();
+        })
+        .catch(() => durumYaz("İptal isteği gönderilemedi."));
+}
+document.getElementById("baslat-form").addEventListener("submit", baslat);
+document.getElementById("iptal-form").addEventListener("submit", iptal);
+
 function sonucYaz(sonuc) {
     const kok = document.getElementById("sonuc");
     kok.replaceChildren();
