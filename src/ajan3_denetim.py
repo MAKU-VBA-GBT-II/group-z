@@ -130,7 +130,7 @@ def denetim_calistir(
         "mesaj_id": f"msg-a3-onay-{datetime.now().strftime('%Y%m%d%H%M%S')}",
         "referans_mesaj_id": veri["mesaj_id"],
         "gonderen": "ajan3",
-        "alici": "kullanici",
+        "alici": "cekirdek",
         "asama": "teslim",
         "durum": "onay",
         "zaman": zaman,
