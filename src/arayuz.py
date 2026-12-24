@@ -240,9 +240,9 @@ WEB_INDEX = """<!doctype html>
 <button type="submit">Başlat</button>
 </form>
 <form id="iptal-form"><button type="submit">İptal</button></form>
-<div>Ajan 1: <span id="status-ajan1"></span></div>
-<div>Ajan 2: <span id="status-ajan2"></span></div>
-<div>Ajan 3: <span id="status-ajan3"></span></div>
+<div>Ajan 1: <span id="status-ajan1">Bekliyor</span></div>
+<div>Ajan 2: <span id="status-ajan2">Bekliyor</span></div>
+<div>Ajan 3: <span id="status-ajan3">Bekliyor</span></div>
 <div id="permission-card"></div>
 <h2>Sonuçlar</h2>
 <div id="sonuc"></div>
@@ -528,6 +528,21 @@ class WebGuiApplication:
         hedef.write_bytes(data)
         return hedef
 
+    def _ipc_sifirla(self) -> None:
+        """Önceki koşunun IPC durum/karar dosyalarını siler.
+
+        Yalnızca GUI'nin kendi temp IPC dizinindeki dosyalara dokunur;
+        runs/ ve logs/ klasörlerine girilmez.
+        """
+        if self.ipc_path is None:
+            return
+        for desen in ("event-*.json", "decision-*.json", "shutdown.json"):
+            for dosya in self.ipc_path.glob(desen):
+                try:
+                    dosya.unlink()
+                except OSError:
+                    pass
+
     def start(
         self,
         dosya: tuple[str, bytes] | None,
@@ -542,6 +557,7 @@ class WebGuiApplication:
             if self.process is not None and self.process.poll() is None:
                 raise RuntimeError("Bir süreç zaten çalışıyor")
             self.process = None
+            self._ipc_sifirla()
             self.ipc_path = self.temp_path / f"run-{uuid.uuid4().hex}"
             self.ipc_path.mkdir(parents=True, exist_ok=False)
             with self._event_lock:
@@ -627,7 +643,7 @@ class WebGuiApplication:
         self.refresh_events()
         with self._event_lock:
             return {
-                "status": dict(self.status_by_agent),
+                "status": {"ajan1": "Bekliyor", "ajan2": "Bekliyor", "ajan3": "Bekliyor", **self.status_by_agent},
                 "permissions": list(self.pending_permissions.values()),
                 "warning": self.last_error,
                 "sonuc": sonuc_oku(self.kok),
