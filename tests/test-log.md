@@ -16,3 +16,25 @@ T1–T7 sonuçları `tests/test-log.md` içindeki 27.10.2026 çalıştırmasınd
 | T8 | Parametre davranışı | `python src/veri_uret.py` iki kez çalıştırılır (varsayılan seed=42) ve iki çıktı karşılaştırılır. | İki dosya birebir aynıdır (tekrarlanabilirlik) | |
 | T9 | Parametre davranışı | `python src/veri_uret.py --seed 42 --satir 300` çalıştırılır. | Çıktıda 300 satır vardır; sütunlar, tipler ve aralıklar T3–T7 ile aynıdır | |
 | T10 | Parametre davranışı | `python src/veri_uret.py --seed 7` çalıştırılır ve seed=42 çıktısıyla karşılaştırılır. | İçerik farklıdır, ama şema ve kurallar (T3–T7) aynı kalır | |
+
+## Temiz klasör provası (Serra, Windows)
+
+- Tarih/saat: 24.12.2026 Perşembe, 11:22 (ikinci çalıştırma sırasındaki saat)
+- İşletim sistemi: Microsoft Windows 11 Pro
+- Python sürümü: 3.13.7
+- Denenen commit: `032c36b` (main, #96 merge'ü)
+- Yöntem: boş bir klasöre (`temiz-prova`) `git clone` yapıldı, yalnızca README adımları izlendi.
+
+### Çalıştırılan komutlar ve sonuç
+
+| No | Komut | Sonuç |
+|----|-------|-------|
+| 1 | `python baslat.py --sadece-kur` | Kurulum tamamlandı, süre not edilmedi. Playwright Chromium bu bilgisayarda daha önce indirilmişti, indirme süresi gerçek bir temiz kurulumdan kısa olabilir.
+| 2 | `python baslat.py --sadece-kur` (ikinci çalıştırma) Kurulum zaten yapılmış, atlanıyor.
+| 3 | `python tests/test_cekirdek.py` (README'deki komut, sistem Python'u) | 11 test, OK, 5.668 sn |
+| 4 | `.venv\Scripts\python.exe -m pytest tests/test_cekirdek.py tests/test_ajan1_topla.py tests/test_ajan2.py tests/test_ajan3.py -v` | 33 passed, 3 subtests passed, 8.89 sn |
+
+### Eksikler
+- Gerçek ajan koşusu yapılamadı: ajan aracı (vibe/claude/codex) bu bilgisayarda kurulu değil.
+- Prova tek bir Windows bilgisayarında yapıldı, macOS/Linux denenmedi (CI üç işletim sistemini koşuyor).
+- README adımlarında takılan yer olmadı.
