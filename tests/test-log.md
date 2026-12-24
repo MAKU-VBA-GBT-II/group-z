@@ -16,3 +16,13 @@ T1–T7 sonuçları `tests/test-log.md` içindeki 27.10.2026 çalıştırmasınd
 | T8 | Parametre davranışı | `python src/veri_uret.py` iki kez çalıştırılır (varsayılan seed=42) ve iki çıktı karşılaştırılır. | İki dosya birebir aynıdır (tekrarlanabilirlik) | |
 | T9 | Parametre davranışı | `python src/veri_uret.py --seed 42 --satir 300` çalıştırılır. | Çıktıda 300 satır vardır; sütunlar, tipler ve aralıklar T3–T7 ile aynıdır | |
 | T10 | Parametre davranışı | `python src/veri_uret.py --seed 7` çalıştırılır ve seed=42 çıktısıyla karşılaştırılır. | İçerik farklıdır, ama şema ve kurallar (T3–T7) aynı kalır | |
+
+---
+
+## Temiz Kurulum Provası (#89) — 2026-12-24
+- **Test Eden:** Baki Korkmaz
+- **Klasör:** C:\group-z-temiz-kurulum (main temiz klonu)
+- **Çalıştırılan adımlar ve sonuç:**
+  - git clone https://github.com/MAKU-VBA-GBT-II/group-z.git group-z-temiz-kurulum → Başarılı
+  - python tests/test_cekirdek.py → Başarılı (Ran 11 tests in 3.483s, OK)
+  - pip install playwright / playwright install chromium → README adımları incelendi
