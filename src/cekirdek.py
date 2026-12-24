@@ -56,6 +56,7 @@ class AcpCekirdek:
         onay_modu: str = "sor",
         zaman_asimi_sn: int = 180,
         olay_dinleyici: Any = None,
+        web_channel: Any = None,
     ) -> None:
         self.kok_dizin = kok_dizin.resolve()
         self.komut = komut
@@ -65,6 +66,7 @@ class AcpCekirdek:
         self.zaman_asimi_sn = zaman_asimi_sn
         # Zincir modunda birleşik oturum kaydına (oturum.jsonl) olay yazan geri çağrı.
         self.olay_dinleyici = olay_dinleyici
+        self.web_channel = web_channel
 
         self._proc: subprocess.Popen[str] | None = None
         self._id_sayac = 0
@@ -296,7 +298,26 @@ class AcpCekirdek:
         if girdi:
             print(f"  Girdi : {json.dumps(girdi, ensure_ascii=False)}")
 
-        if self.onay_modu == "otomatik":
+        if self.web_channel is not None:
+            request_key = self.web_channel.key_for(req_id)
+            try:
+                request_key = self.web_channel.permission_request(
+                    req_id,
+                    agent=self.ajan_adi,
+                    title=baslik,
+                    details=maskele(json.dumps(girdi, ensure_ascii=False, default=str)),
+                    options=secenekler,
+                )
+                decision = self.web_channel.wait_decision(
+                    req_id, timeout=arayuz.WEB_PERMISSION_TIMEOUT_SEC, request_key=request_key
+                )
+            except Exception:
+                decision = "reddet"
+            izin_ver = decision == "onayla"
+            self.web_channel.emit(
+                "permission_result", request_key=request_key, decision=decision
+            )
+        elif self.onay_modu == "otomatik":
             izin_ver = True
             print("  Karar : Otomatik onay verildi (--onay-modu otomatik)")
         else:
@@ -625,6 +646,7 @@ class ZincirOrkestrator:
         is_metni: str,
         arac_key: str,
         onay_modu: str | None = None,
+        web_channel: Any = None,
     ) -> None:
         self.kok = kok_dizin.resolve()
         self.ayar = ayar
@@ -639,6 +661,11 @@ class ZincirOrkestrator:
         self.jsonl_yolu = self.oturum_dizini / "oturum.jsonl"
         self._jsonl_kilit = threading.Lock()
         self.adlar = [z["ad"] for z in self.zincir]
+        self.web_channel = web_channel
+
+    def _web_event(self, event_type: str, **data: Any) -> None:
+        if self.web_channel is not None:
+            self.web_channel.emit(event_type, **data)
 
     # -- birleşik kayıt ----------------------------------------------------
     def log(self, olay: dict[str, Any]) -> None:
@@ -665,6 +692,8 @@ class ZincirOrkestrator:
     # -- zincir --------------------------------------------------------------
     def calistir(self) -> dict[str, Any]:
         """Zinciri yürütür; sonucu {'durum', 'mesaj', 'cikti', ...} olarak döndürür."""
+        for ad in self.adlar:
+            self._web_event("status", agent=ad, status="Bekliyor")
         arac_ayar = self.ayar["ajanlar"][self.arac_key]
         self.log({"olay": "kosu_basladi", "is": self.is_metni, "arac": self.arac_key,
                   "onay_modu": self.onay_modu, "max_geri_gonderme": self.max_geri})
@@ -681,6 +710,7 @@ class ZincirOrkestrator:
             while sira < len(self.zincir):
                 ajan = self.zincir[sira]
                 ad = ajan["ad"]
+                self._web_event("status", agent=ad, status="Çalışıyor")
                 denemeler[ad] += 1
                 durum_bilgisi = {"tur": denemeler[ad], "geri_gonderme": geri_sayac}
 
@@ -707,6 +737,7 @@ class ZincirOrkestrator:
                     onay_modu=self.onay_modu,
                     zaman_asimi_sn=int(self.ayar.get("zaman_asimi_sn", 180)),
                     olay_dinleyici=self._ajan_olay_dinleyici(ad, durum_bilgisi),
+                    web_channel=self.web_channel,
                 )
                 try:
                     kayit = cekirdek.calistir(gorev)
@@ -714,17 +745,27 @@ class ZincirOrkestrator:
                     self.log({"olay": "ajan_kayit", "ajan": ad, "kayit_yolu": log_yolu.name,
                               "durum": kayit.get("durum")})
                 except Exception as exc:
+                    self._web_event("status", agent=ad, status="Reddedildi", message=maskele(str(exc)))
                     self.log({"olay": "ajan_hatasi", "ajan": ad, "hata": str(exc)})
                     return {"durum": "hata", "mesaj": f"Ajan '{ad}' ACP oturumu başarısız: {exc}",
                             "cikti": cikti_yolu, "oturum_dizini": self.oturum_dizini}
 
                 hata = cikti_dogrula(cikti_yolu, ad)
                 if hata is not None:
+                    self._web_event("status", agent=ad, status="Reddedildi", message=maskele(hata))
                     self.log({"olay": "sozlesme_hatasi", "ajan": ad, "mesaj": hata})
                     return {"durum": "sozlesme_hatasi", "mesaj": f"[SÖZLEŞME HATASI] {hata}",
                             "cikti": cikti_yolu, "oturum_dizini": self.oturum_dizini}
 
-                veri = json.loads(cikti_yolu.read_text(encoding="utf-8"))
+                try:
+                    veri = json.loads(cikti_yolu.read_text(encoding="utf-8"))
+                except Exception as exc:
+                    self._web_event("status", agent=ad, status="Reddedildi", message=maskele(str(exc)))
+                    raise
+                if veri.get("durum") == "red":
+                    self._web_event("status", agent=ad, status="Reddedildi", message=maskele(str(veri.get("gerekce", ""))))
+                else:
+                    self._web_event("status", agent=ad, status="Tamamlandı")
                 son_cikti = cikti_yolu
                 self.log({"olay": "ajan_cikti", "ajan": ad, "cikti": self._goreli_yol(cikti_yolu),
                           "durum": veri.get("durum")})
@@ -781,13 +822,16 @@ def main() -> int:
     parser.add_argument("--onay-modu", choices=["sor", "otomatik"], default=None, help="İzin onay modu")
     parser.add_argument("--tek", action="store_true",
                         help="Eski tek ajan modu (zincir yerine yalnızca bir ACP oturumu)")
+    parser.add_argument("--web-ipc-dir", default=None,
+                        help="Web GUI IPC dizini (yalnızca arayüz başlatır)")
     args = parser.parse_args()
 
     ayar = ayar_yukle(Path(args.config))
     onay_modu = args.onay_modu or ayar.get("onay_modu", "sor")
+    web_channel = arayuz.WebIpcChannel(Path(args.web_ipc_dir)) if args.web_ipc_dir else None
 
     if args.tek:
-        return _tek_ajan_kos(kok, ayar, args, onay_modu)
+        return _tek_ajan_kos(kok, ayar, args, onay_modu, web_channel=web_channel)
 
     # Zincir modu: etkileşimli girdi yalnızca parametre verilmediğinde sorulur.
     gorev = args.gorev
@@ -803,7 +847,7 @@ def main() -> int:
         print(f"[HATA] Tanımsız araç: {arac_key}. Seçenekler: {list(ayar['ajanlar'].keys())}")
         return 1
 
-    zincir = ZincirOrkestrator(kok, ayar, gorev, arac_key, onay_modu)
+    zincir = ZincirOrkestrator(kok, ayar, gorev, arac_key, onay_modu, web_channel=web_channel)
     sonuc = zincir.calistir()
     print(sonuc["mesaj"])
     if sonuc["durum"] == "tamamlandi" and isinstance(sonuc.get("veri"), dict):
@@ -812,7 +856,9 @@ def main() -> int:
     return 0 if sonuc["durum"] == "tamamlandi" else 1
 
 
-def _tek_ajan_kos(kok: Path, ayar: dict[str, Any], args: argparse.Namespace, onay_modu: str) -> int:
+def _tek_ajan_kos(
+    kok: Path, ayar: dict[str, Any], args: argparse.Namespace, onay_modu: str, web_channel: Any = None
+) -> int:
     """Eski davranış: tek ajanlık ACP oturumu (IH1 iskeleti, geriye uyum için korunur)."""
     ajan_key = args.ajan or ayar.get("varsayilan_ajan")
     if ajan_key not in ayar["ajanlar"]:
@@ -830,6 +876,7 @@ def _tek_ajan_kos(kok: Path, ayar: dict[str, Any], args: argparse.Namespace, ona
         ajan_adi=ajan_key,
         onay_modu=onay_modu,
         zaman_asimi_sn=int(ayar.get("zaman_asimi_sn", 180)),
+        web_channel=web_channel,
     )
 
     try:
