@@ -335,11 +335,13 @@ def calistir(
 def main() -> int:
     kok = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Ajan 2: Piyasa ve Sipariş Optimizasyon Motoru")
-    parser.add_argument("--piyasa", default=str(kok / "data" / "ornek-ajan1.json"), help="Ajan 1 JSON girdisi")
+    parser.add_argument("--piyasa", required=True, help="Ajan 1 JSON girdisi (runs/<oturum-id>/ajan1.json)")
     parser.add_argument("--siparisler", default=str(kok / "data" / "tedarik_siparisleri.csv"), help="Sentetik sipariş CSV yolu")
-    parser.add_argument("--cikti", default=str(kok / "data" / "ajan2_cikti.json"), help="Çıktı JSON yolu")
+    parser.add_argument("--cikti", help="Çıktı JSON yolu (varsayılan: piyasa dosyasının klasöründe ajan2.json)")
     parser.add_argument("--max-yas-saat", type=int, default=72, help="Bayat veri sınırı (saat)")
     args = parser.parse_args()
+    if args.cikti is None:
+        args.cikti = str(Path(args.piyasa).with_name("ajan2.json"))
 
     sonuc = calistir(Path(args.piyasa), Path(args.siparisler), Path(args.cikti), max_yas_saat=args.max_yas_saat)
     if sonuc["durum"] == "red":

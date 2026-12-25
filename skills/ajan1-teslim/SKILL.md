@@ -34,8 +34,8 @@ Doğrulama başarısızsa dosya yazılmaz.
 | Dosya | Rol |
 |---|---|
 | `runs/<oturum-id>/ajan1.json` | Teslim edilen zarf (Ajan 2 girdisi) |
-| `data/ajan1_cikti.json` | Örnek başarılı çıktı |
-| `data/ajan1_bozuk.json` | Ajan 2'nin red ürettiği örnek girdi |
+| `runs/<oturum-id>/ajan1.json` | Örnek başarılı çıktı |
+| `tests/fixtures/ajan1_bozuk.json` | Ajan 2'nin red ürettiği örnek girdi |
 | `docs/mesaj-bicimi.md` | Şema |
 
 ## Nasıl çalıştırılır

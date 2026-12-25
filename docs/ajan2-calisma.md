@@ -1,4 +1,6 @@
 > Elle yazılmış not, oturum kaydı değildir.
+>
+> Aşağıdaki senaryolar elle yazılmış eski test verisiyle çalıştırılmıştır. Bu veri `data/` altından kaldırılmıştır; güncel komut `skills/ajan2-isleme/SKILL.md` içindedir.
 
 # Ajan 2 çalıştırma kaydı
 Aracı: `src/ajan2_analiz.py` (Python 3.13, pandas). Ortam: Windows, VS Code terminali.
@@ -13,16 +15,14 @@ Piyasa verisinde yalnızca `Çelik` emtiası ve `Mersin` limanı olduğu için d
 
 ## Senaryo A: normal akış (onay)
 Girdi: `data/ajan1_cikti.json` (Ajan 1 çıktısı), `data/siparisler_ajan2.csv`
-Komut:
-```
-python src/ajan2_analiz.py --piyasa data/ajan1_cikti.json --siparisler data/siparisler_ajan2.csv --max-yas-saat 100000 --cikti data/ajan2_onay_cikti.json
-```
+Komut: kaldırıldı (bayatlık sınırı gevşetilerek çalıştırılmıştı).
+
 Çıktı:
 ```
 [AJAN 2 ONAY] 240 sipariş işlendi | Uyarlanmış toplam: 11,548,098.78 TL -> data/ajan2_onay_cikti.json
 ```
 Üretilen dosya: `data/ajan2_onay_cikti.json`
-Not: `--max-yas-saat 100000` ile bayat veri sınırı gevşetildi, çünkü Ajan 1 çıktısı birkaç günlük.
+Not: Bu koşuda bayat veri sınırı gevşetilmişti; bu yöntem artık kullanılmıyor, 72 saat kuralı geçerli.
 
 ## Senaryo B: bozuk girdi (gerekçeli red)
 Girdi: `data/ajan1_bozuk.json`. `ajan1_cikti.json`'un kopyası; `uretim_zamani` 2026-11-01 yapıldı (bayat), `icerik.kurlar[0].kaynak` boşaltıldı.

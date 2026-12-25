@@ -33,5 +33,5 @@ Bir ajan gelen mesajı reddederse `durum: "red"` olan bir zarf döner:
 | zaman | metin | evet | ISO 8601 |
 
 ## Örnekler
-- Başarılı: `data/ajan1_cikti.json`, `data/ajan2_cikti.json`
+- Başarılı: `runs/oturum-002/ajan1.json`, `runs/<oturum-id>/ajan2.json`
 - Red: `data/ajan3_red_cikti.json`
