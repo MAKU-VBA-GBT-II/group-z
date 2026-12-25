@@ -12,7 +12,7 @@ Ajan 3 hattının **2. aşamasıdır**. `skills/ajan3-alma/SKILL.md` doğrulamas
 | Dosya | Rol |
 |---|---|
 | `src/ajan3_denetim.py` | Risk denetim motoru (`denetim_calistir`) |
-| `data/ajan3_girdi_onay.json` (veya `data/ajan2_cikti.json`) | Doğrulanmış Ajan 2 girdi planı |
+| `data/ajan3_girdi_onay.json` (veya `runs/<oturum-id>/ajan2.json`) | Doğrulanmış Ajan 2 girdi planı |
 
 ## Risk denetim kuralları
 Her sipariş satırı (`icerik.tedarik_plani[]`) için aşağıdaki üç kural ayrı ayrı kontrol edilir:
@@ -40,7 +40,7 @@ python src/ajan3_denetim.py --girdi data/ajan3_girdi_onay.json --cikti data/ajan
 Özel eşiklerle çalıştırmak için:
 
 ```bash
-python src/ajan3_denetim.py --girdi data/ajan2_cikti.json --kur-esik 10.0 --emtia-esik 15.0
+python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --kur-esik 10.0 --emtia-esik 15.0
 ```
 
 ## Adım adım talimat

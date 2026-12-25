@@ -11,7 +11,7 @@ Ajan 3 (Risk Denetimi ve Nihai Yönetici Raporlama) hattının **1. aşamasıdı
 ## Kullandığı dosyalar
 | Dosya | Rol |
 |---|---|
-| `data/ajan2_cikti.json` (veya `--girdi` ile verilen JSON) | Girdi: Ajan 2 tedarik tahsis planı |
+| `runs/<oturum-id>/ajan2.json` (`--girdi` ile verilir, zorunlu) | Girdi: Ajan 2 tedarik tahsis planı |
 | `docs/mesaj-bicimi.md` | Referans: ajanlar arası mesaj ve geri gönderme şeması |
 | `src/ajan3_denetim.py` | Doğrulama motoru (`plan_girdisini_dogrula`, `red_zarfi_olustur`) |
 | `data/ajan3_red_cikti.json` | Çıktı (hatalı girdi durumunda): gerekçeli red zarfı JSON |
@@ -44,7 +44,7 @@ Herhangi bir kural ihlalinde Ajan 3 işleme aşamasına geçmez ve şu yapıda r
 Repo kök dizininden:
 
 ```bash
-python src/ajan3_denetim.py --girdi data/ajan2_cikti.json --cikti data/ajan3_onay_cikti.json
+python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --cikti data/ajan3_onay_cikti.json
 ```
 
 Hatalı girdi testinde `--girdi` olarak bozuk/eksik bir JSON verilir; çıktı dosyasına red zarfı yazılır ve terminalde `[AJAN 3 RED]` özeti gösterilir.

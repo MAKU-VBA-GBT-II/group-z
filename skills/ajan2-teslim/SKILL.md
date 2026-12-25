@@ -21,7 +21,7 @@ Her sayının kaynağı ve üretim zamanı satırda bulunur. Eksik izlenebilirli
 ## Dosyalar
 | Dosya | Rol |
 |---|---|
-| `data/ajan2_onay_cikti.json` | Onay çıktısı (Ajan 3 girdisi) |
+| `runs/<oturum-id>/ajan2.json` | Onay çıktısı (Ajan 3 girdisi) |
 | `data/ajan2_red_cikti.json` | Red çıktısı (Ajan 1'e geri) |
 | `logs/ajan2-calisma.md` | Elle çalıştırma kanıtı |
 
