@@ -135,8 +135,8 @@ def denetim_calistir(
         "icerik": {
             "uyarilar": ihlal_listesi,
             "toplam_denetlenen_siparis": len(plan),
-            "ihlal_sayisi": 0,
-            "risk_durumu": "Düşük / Kabul Edilebilir",
+            "ihlal_sayisi": len(ihlal_listesi),
+            "risk_durumu": "yuksek" if len(ihlal_listesi) >= 3 else ("orta" if len(ihlal_listesi) >= 1 else "dusuk"),
             "ozet": ozet,
             "emtia_ozeti": emtia_ozeti,
             "onerilen_tedarikci_dagilimi": onerilen_tedarikci_dagilimi,

@@ -146,6 +146,10 @@ def test_ajan3_liman_aksamasi_onay_uyari(tmp_path):
 
 
 def test_ajan3_hesabi_yanlis_plan_red(tmp_path):
+    ajan1_path = tmp_path / "ajan1.json"
+    ajan1_path.write_text(json.dumps({"mesaj_id": "m1", "gonderen": "ajan1", "alici": "ajan2", "asama": "toplama", "durum": "kabul", "icerik": {"kurlar": []}}), encoding="utf-8")
+    sip_path = tmp_path / "siparisler.csv"
+    sip_path.write_text('siparis_id,siparis_tarihi,tedarikci,urun_kategorisi,depo_bolgesi,miktar,birim_fiyat_tl,toplam_tutar_tl,teslim_suresi_gun,teslimat_durumu' + "\n", encoding="utf-8")
     ajan2_path = tmp_path / "ajan2.json"
     output_path = tmp_path / "output.json"
     rapor_path = tmp_path / "rapor.md"
@@ -175,6 +179,8 @@ def test_ajan3_hesabi_yanlis_plan_red(tmp_path):
     cmd = [
         "python", "src/ajan3_denetim.py",
         "--girdi", str(ajan2_path),
+        "--ajan1", str(ajan1_path),
+        "--siparisler", str(sip_path),
         "--cikti", str(output_path),
         "--rapor", str(rapor_path),
     ]
