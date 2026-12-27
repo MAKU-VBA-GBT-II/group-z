@@ -20,7 +20,8 @@ from typing import Any
 
 import pandas as pd
 
-BAZ_KURLAR = {"TRY": 1.0, "USD": 34.50, "EUR": 37.80}
+# Şirket bütçe dönemi referansı: TCMB döviz satış kuru, 01.12.2026
+BAZ_KURLAR = {"TRY": 1.0, "USD": 50.8380, "EUR": 55.4804}
 ZORUNLU_SIPARIS_SUTUNLARI = ("para_birimi", "ilgili_emtia", "teslimat_limani")
 
 
@@ -180,8 +181,12 @@ def tedarik_planini_hesapla(
     siparis_df: pd.DataFrame,
     piyasa_kaynak: str,
     siparis_kaynak: str,
+    baz_kurlar: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """ajan2-isleme & ajan2-teslim: Piyasa verisi + sipariş havuzunu birleştirip tahsis planı üretir."""
+    baz_kurlar = {**BAZ_KURLAR, **(baz_kurlar or {})}
+    if any(k <= 0 for k in baz_kurlar.values()):
+        raise ValueError("Baz kur sıfırdan büyük olmalı.")
     icerik = piyasa["icerik"]
     kur_haritasi = {k["para_birimi"]: k for k in icerik["kurlar"]}
     emtia_haritasi = {e["emtia_adi"]: e for e in icerik["emtialar"]}
@@ -190,8 +195,8 @@ def tedarik_planini_hesapla(
     en_iyi_ted = en_iyi_tedarikci_haritasi(siparis_df)
     uretim_zamani = simdi_iso()
 
-    usd_kur = float(kur_haritasi.get("USD", {}).get("satis", BAZ_KURLAR["USD"]))
-    eur_kur = float(kur_haritasi.get("EUR", {}).get("satis", BAZ_KURLAR["EUR"]))
+    usd_kur = float(kur_haritasi.get("USD", {}).get("satis", baz_kurlar["USD"]))
+    eur_kur = float(kur_haritasi.get("EUR", {}).get("satis", baz_kurlar["EUR"]))
 
     plan_satirlari: list[dict[str, Any]] = []
     toplam_baz_tl = 0.0
@@ -209,8 +214,8 @@ def tedarik_planini_hesapla(
         baz_toplam = float(row["toplam_tutar_tl"])
         toplam_baz_tl += baz_toplam
 
-        guncel_kur = float(kur_haritasi.get(para, {}).get("satis", BAZ_KURLAR.get(para, 1.0)))
-        baz_kur = BAZ_KURLAR.get(para, 1.0)
+        guncel_kur = float(kur_haritasi.get(para, {}).get("satis", baz_kurlar.get(para, 1.0)))
+        baz_kur = baz_kurlar.get(para, 1.0)
         kur_degisim_pct = ((guncel_kur - baz_kur) / baz_kur) * 100.0 if para != "TRY" else 0.0
         kur_kaynak = kur_haritasi.get(para, {}).get("kaynak", siparis_kaynak)
 
@@ -302,6 +307,7 @@ def calistir(
     siparis_yolu: Path,
     cikti_yolu: Path,
     max_yas_saat: int = 72,
+    baz_kurlar: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     piyasa_kaynak = goreli_kaynak_yolu(piyasa_yolu)
     siparis_kaynak = goreli_kaynak_yolu(siparis_yolu)
@@ -328,6 +334,7 @@ def calistir(
         siparis_df,
         piyasa_kaynak=piyasa_kaynak,
         siparis_kaynak=siparis_kaynak,
+        baz_kurlar=baz_kurlar,
     )
     cikti_yolu.write_text(json.dumps(sonuc, ensure_ascii=False, indent=2), encoding="utf-8")
     return sonuc
@@ -340,12 +347,15 @@ def main() -> int:
     parser.add_argument("--siparisler", default=str(kok / "data" / "siparisler_ajan2.csv"), help="Sentetik sipariş CSV yolu")
     parser.add_argument("--cikti", help="Çıktı JSON yolu (varsayılan: piyasa dosyasının klasöründe ajan2.json)")
     parser.add_argument("--max-yas-saat", type=int, default=72, help="Bayat veri sınırı (saat)")
+    parser.add_argument("--baz-usd", type=float, default=BAZ_KURLAR["USD"], help="USD baz (bütçe) kuru")
+    parser.add_argument("--baz-eur", type=float, default=BAZ_KURLAR["EUR"], help="EUR baz (bütçe) kuru")
     args = parser.parse_args()
     if args.cikti is None:
         args.cikti = str(Path(args.piyasa).with_name("ajan2.json"))
 
     try:
-        sonuc = calistir(Path(args.piyasa), Path(args.siparisler), Path(args.cikti), max_yas_saat=args.max_yas_saat)
+        sonuc = calistir(Path(args.piyasa), Path(args.siparisler), Path(args.cikti), max_yas_saat=args.max_yas_saat,
+                         baz_kurlar={"USD": args.baz_usd, "EUR": args.baz_eur})
     except ValueError as hata:
         print(f"[AJAN 2 HATA] {hata}", file=sys.stderr)
         return 1

@@ -76,3 +76,13 @@ def test_eksik_sutun_acik_hata_verir(tmp_path, sutun):
     pd.read_csv(SIPARIS_YOL).drop(columns=sutun).to_csv(siparis, index=False)
     with pytest.raises(ValueError, match=sutun):
         calistir(piyasa, siparis, tmp_path / "ajan2.json")
+
+
+def test_baz_kur_disaridan_verilebilir():
+    veri = _ajan1_oku()
+    df = pd.read_csv(SIPARIS_YOL, encoding="utf-8")
+    guncel = {k["para_birimi"]: k["satis"] for k in veri["icerik"]["kurlar"]}
+    plan = tedarik_planini_hesapla(veri, df, "a", "s", baz_kurlar=guncel)["icerik"]["tedarik_plani"]
+    assert all(s["kur_degisim_yuzde"] == 0 for s in plan)
+    with pytest.raises(ValueError, match="Baz kur"):
+        tedarik_planini_hesapla(veri, df, "a", "s", baz_kurlar={"USD": 0})
