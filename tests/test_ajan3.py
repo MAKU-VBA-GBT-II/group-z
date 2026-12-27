@@ -130,7 +130,8 @@ def test_ajan3_icerik_kurlar_onay(tmp_path):
         "icerik": {
             "ozet": {
                 "referans_kur_usd_try": 35.0,
-                "referans_kur_eur_try": 38.0
+                "referans_kur_eur_try": 38.0,
+                "toplam_baz_maliyet_tl": 500.0
             },
             "tedarik_plani": [
                 {"siparis_id": "S1", "ilgili_emtia": "Celik", "onerilen_tedarikci": "T1", "toplam_tutar_tl": 500.0}
