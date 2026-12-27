@@ -188,11 +188,6 @@ def test_ajan3_hesabi_yanlis_plan_red(tmp_path):
                     "toplam_tutar_tl": 500.0
                 }
             ]
-                "referans_kur_usd_try": 35.0,
-                "referans_kur_eur_try": 38.0,
-                "toplam_baz_maliyet_tl": 0.0
-            },
-            "tedarik_plani": []
         }
     }), encoding="utf-8")
 
@@ -201,7 +196,6 @@ def test_ajan3_hesabi_yanlis_plan_red(tmp_path):
         "--girdi", str(ajan2_path),
         "--ajan1", str(ajan1_path),
         "--siparisler", str(sip_path),
-        "--siparisler", str(tmp_path / "siparisler.csv"),
         "--cikti", str(output_path),
         "--rapor", str(rapor_path),
     ]
