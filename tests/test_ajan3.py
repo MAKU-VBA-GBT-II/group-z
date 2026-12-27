@@ -131,7 +131,7 @@ def test_ajan3_icerik_kurlar_onay(tmp_path):
                 "referans_kur_usd_try": 35.0,
                 "referans_kur_eur_try": 38.0
             },
-            "siparisler": [
+            "tedarik_plani": [
                 {"siparis_id": "S1", "ilgili_emtia": "Celik", "onerilen_tedarikci": "T1", "toplam_tutar_tl": 500.0}
             ]
         }
