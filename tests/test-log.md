@@ -26,3 +26,12 @@ T1–T7 sonuçları `tests/test-log.md` içindeki 27.10.2026 çalıştırmasınd
   - git clone https://github.com/MAKU-VBA-GBT-II/group-z.git group-z-temiz-kurulum → Başarılı
   - python tests/test_cekirdek.py → Başarılı (Ran 11 tests in 3.483s, OK)
   - pip install playwright / playwright install chromium → README adımları incelendi
+
+### Temiz Kurulum Provasi Guncellemesi (#89) - 2026-12-27
+- **Test Eden:** Baki Korkmaz
+- **Isletim Sistemi:** Windows 11 (win32, Python 3.14.0)
+- **Klasor:** C:\group-z-temiz-kurulum (docs/temiz-kurulum-89)
+- **Calistirilan adimlar ve sonuc:**
+  - `python baslat.py --sadece-kur` -> Basarili (.venv olusturuldu, requirements.txt ve Playwright Chromium kuruldu)
+  - `python -m pytest tests/ --ignore=tests/test_calistir.py` -> Basarili (44 passed in 9.27s: test_ajan1_topla, test_ajan2, test_ajan3, test_cekirdek, test_web_gui, test_web_ipc)
+  - Playwright test komutlari -> calistirilmadi
