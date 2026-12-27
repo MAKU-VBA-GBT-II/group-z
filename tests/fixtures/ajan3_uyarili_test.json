@@ -1,0 +1,21 @@
+{
+  "test_verisi_notu": "YALNIZCA WEB GUI TESTİ İÇİN SENTETİK TEST VERİSİDİR; GERÇEK KOŞU VEYA GERÇEK AJAN 3 ÇIKTISI DEĞİLDİR.",
+  "durum": "onay",
+  "icerik": {
+    "risk_durumu": "yuksek",
+    "uyarilar": [
+      {
+        "siparis_no": "TEST-SIP-001",
+        "neden": "TEST: Liman aksaması riski",
+        "etki_tl": 1250.5,
+        "oneri": "TEST: Siparişi öne alın veya başka limana yönlendirin."
+      },
+      {
+        "siparis_no": "TEST-SIP-002",
+        "neden": "TEST: Kur değişimi eşiği aşıldı",
+        "etki_tl": 750.0,
+        "oneri": "TEST: Fiyat ve teslimat planını gözden geçirin."
+      }
+    ]
+  }
+}
