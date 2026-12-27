@@ -14,7 +14,7 @@ VISUALS_DIR = os.path.join(BASE_DIR, "visuals")
 def tcmb_kur_cek():
     url = "https://www.tcmb.gov.tr/kurlar/today.xml"
     fallback_url = "https://open.er-api.com/v6/latest/USD"
-    kurlar = {"USD": 35.5, "EUR": 37.2}
+    kurlar = {}
     
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
@@ -27,8 +27,9 @@ def tcmb_kur_cek():
                 forex_selling = currency.find('ForexSelling')
                 if forex_selling is not None and forex_selling.text:
                     kurlar[code] = float(forex_selling.text.replace(',', '.'))
-        print("Kurlar TCMB üzerinden başarıyla çekildi.")
-        return kurlar["USD"], kurlar["EUR"]
+        if "USD" in kurlar and "EUR" in kurlar:
+            print("Kurlar TCMB üzerinden başarıyla çekildi.")
+            return kurlar["USD"], kurlar["EUR"]
     except Exception as e:
         print(f"TCMB'den kur çekilemedi (SSL/Timeout): {e}. Yedek API'ye geçiliyor...")
 
@@ -133,7 +134,7 @@ def main():
         "alici": "ajan3",
         "asama": "isleme",
         "zaman": datetime.now().astimezone().isoformat(),
-        "kaynak": "group-z/data/tedarik_siparisleri.csv",
+        "kaynak": "data/tedarik_siparisleri.csv",
         "durum": "kabul",
         "icerik": {
             "ozet": {
