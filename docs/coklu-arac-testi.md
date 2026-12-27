@@ -1,6 +1,6 @@
 # Çoklu araç denemesi (#88)
 
-> TASLAK: İki koşu henüz yapılmadı. "DOLDUR" yazan yerler gerçek koşulardan doldurulacak.
+> TASLAK: opencode koşusu yarım kaldı, vibe koşusu henüz yapılmadı. "DOLDUR" yazan yerler gerçek koşulardan doldurulacak.
 
 ## Koşu adımları
 
@@ -14,15 +14,21 @@
 
 Not: Issue'da adı geçen Gemini CLI, 18 Haziran 2026'dan beri ücretsiz kişisel hesaplara yanıt vermediği için OpenCode seçildi.
 
+## Bulgular (27 Aralık 2026)
+
+- opencode ile üç deneme de Ajan 3 aşamasında ücretsiz kullanım sınırına takıldı.
+- Ajan 2 önceki koşuların çıktı ve kayıt dosyalarını da okudu ve `logs/ajan2-calisma.md` dosyasını düzenledi.
+- Son denemede baz kurlar eskiydi (maks. kur değişimi %49,42); PR #111 bu kopyaya alınmamıştı.
+
 ## Karşılaştırma
 
 | Ölçüt | vibe-acp | opencode acp |
 |---|---|---|
-| Sürüm / model | DOLDUR | DOLDUR |
-| Kurulum | DOLDUR | DOLDUR |
-| Toplam süre | DOLDUR | DOLDUR |
-| İzin isteme davranışı | DOLDUR | DOLDUR |
-| Geri gönderme sayısı | DOLDUR | DOLDUR |
-| Ajan 3 kararı | DOLDUR | DOLDUR |
-| Çıktı farkları | DOLDUR | DOLDUR |
-| Oturum kaydı | DOLDUR | DOLDUR |
+| Sürüm / model | OpenCode 2.6.7, ücretsiz katman (kayıtta model adı yok) | DOLDUR |
+| Kurulum | Windows: Node.js 26.15.1, `npm install -g @opencode/cli`; `config.json` içine `opencode` ayarı | DOLDUR |
+| Toplam süre | Tamamlanamadı. Ajan 1 yaklaşık 78 sn, Ajan 2 yaklaşık 58 sn; 2 dk 23 sn sonra Ajan 3 durdu | DOLDUR |
+| İzin isteme davranışı | `onay_modu: sor` olduğu hâlde izin sorulmadı; kabuk komutları ve dosya düzenleme doğrudan çalıştı | DOLDUR |
+| Geri gönderme sayısı | 0 | DOLDUR |
+| Ajan 3 kararı | Karar yok: `Free usage limit reached` (429) | DOLDUR |
+| Çıktı farkları | DOLDUR (vibe koşusundan sonra) | DOLDUR |
+| Oturum kaydı | `runs/kosu-20261227_193349/oturum.jsonl` (yerel yollar maskelendi) | DOLDUR |
