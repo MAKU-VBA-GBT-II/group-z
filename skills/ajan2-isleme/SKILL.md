@@ -25,8 +25,10 @@ Her satırda kaynak (sipariş dosyası + kur + emtia + liman) ve üretim zamanı
 
 ## Nasıl çalıştırılır
 ```
-python src/ajan2_analiz.py --piyasa data/ajan1_cikti.json --siparisler data/siparisler_ajan2.csv --max-yas-saat 100000 --cikti data/ajan2_onay_cikti.json
+python src/ajan2_analiz.py --piyasa runs/<oturum-id>/ajan1.json --siparisler data/siparisler_ajan2.csv --cikti runs/<oturum-id>/ajan2.json
 ```
+
+**Tazelik kuralı:** Ajan 1 çıktısı en fazla 72 saatlik olabilir. Daha eskiyse Ajan 2 gerekçeli red zarfı yazar; bu durumda sınır gevşetilmez, Ajan 1 yeniden çalıştırılır (`ajan1-teslim`).
 
 ## Adımlar
 1. `ajan2-alma` geçtiyse siparişleri `pandas.read_csv` ile oku.

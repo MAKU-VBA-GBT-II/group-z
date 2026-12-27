@@ -266,7 +266,7 @@ def capraz_dogrulama(
 def main():
     kok = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser()
-    parser.add_argument("--girdi", default=str(kok / "data" / "ajan2_cikti.json"))
+    parser.add_argument("--girdi", required=True)
     parser.add_argument("--ajan1", help="Doğrulama için Ajan 1 JSON dosyası")
     parser.add_argument("--siparisler", help="Doğrulama için sipariş CSV dosyası")
     parser.add_argument("--cikti", default=str(kok / "data" / "ajan3_onay_cikti.json"))
