@@ -47,3 +47,6 @@ python src/ajan3_denetim.py --girdi data/ajan3_girdi_red.json --cikti data/ajan3
 2. `durum == "onay"` döndüyse hem `--cikti` JSON dosyasını hem `--rapor` Markdown dosyasını yaz.
 3. Rapor dosyasındaki tüm sayısal tablolarda `Kaynak` ve `Zaman` sütunlarının dolu olduğunu doğrula.
 4. Kısa test betiğini (`python tests/test_ajan3.py`) çalıştırarak tüm aşamaların geçtiğini doğrula ve ilgili Issue'ya (`#36`) kanıt yorumu ekle.
+
+
+> Not (#107): Risk eşiği aşımları red yerine onay + uyarı olarak raporlanır.

@@ -48,3 +48,6 @@ python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --kur-esik 10.0 
 2. Tüm plan satırları üzerinde kur (%10), emtia (%15) ve liman aksama kontrollerini çalıştır.
 3. En az bir ihlal varsa `siparis_id`, `alan`, `beklenen` ve `gelen` bilgilerini `ihlal_listesi`ne kaydet ve red kararıyla `skills/ajan3-teslim/SKILL.md` aşamasına aktar.
 4. İhlal yoksa `emtia_ozeti` ve `onerilen_tedarikci_dagilimi` özetlerini hesaplayıp onay kararıyla `skills/ajan3-teslim/SKILL.md` aşamasına geç.
+
+
+> Not (#107): Risk eşiği aşımları red yerine onay + uyarı olarak raporlanır.
