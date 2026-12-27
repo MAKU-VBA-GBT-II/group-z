@@ -100,11 +100,11 @@ def denetim_calistir(
         toplam_maliyet += tutar
 
         if abs(kur_pct) > kur_esik:
-            ihlal_listesi.append({"siparis_id": sid, "alan": "kur_degisim_yuzde", "beklenen": f"<= %{kur_esik}", "gelen": kur_pct})
+            ihlal_listesi.append({"siparis_id": sid, "siparis_no": sid, "alan": "kur_degisim_yuzde", "beklenen": f"<= %{kur_esik}", "gelen": kur_pct, "neden": f"Kur degisimi esigi asildi (%{kur_pct} > %{kur_esik})", "etki_tl": 0.0, "oneri": "Kur riskini hedge et veya tedarik planini gozden gecir."})
         if abs(emtia_pct) > emtia_esik:
-            ihlal_listesi.append({"siparis_id": sid, "alan": "emtia_fiyat_sapma_yuzde", "beklenen": f"<= %{emtia_esik}", "gelen": emtia_pct})
+            ihlal_listesi.append({"siparis_id": sid, "siparis_no": sid, "alan": "emtia_fiyat_sapma_yuzde", "beklenen": f"<= %{emtia_esik}", "gelen": emtia_pct, "neden": f"Emtia fiyat sapmasi esigi asildi (%{emtia_pct} > %{emtia_esik})", "etki_tl": 0.0, "oneri": "Alternatif tedarikci veya sabit fiyatli sozlesme degerlendir."})
         if liman_aksama or liman_risk >= 1.5:
-            ihlal_listesi.append({"siparis_id": sid, "alan": "liman_aksama_riski", "beklenen": "risk < 1.5", "gelen": f"{liman_risk}"})
+            ihlal_listesi.append({"siparis_id": sid, "siparis_no": sid, "alan": "liman_aksama_riski", "beklenen": "risk < 1.5", "gelen": f"{liman_risk}", "neden": f"Liman aksama riski yuksek ({liman_risk} >= 1.5)", "etki_tl": 0.0, "oneri": "Alternatif liman veya guvenlik stogu planla."})
 
     # Dinamik tablolar
     emtia_ozeti = [
@@ -151,7 +151,7 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
     
     uyarilar = icerik.get("uyarilar", [])
     if uyarilar:
-        uyari_blok = "\n".join([f"- {u}" for u in uyarilar])
+        uyari_blok = "\n".join([f"- **{u.get('siparis_no', u.get('siparis_id', '-'))}:** {u.get('neden', u.get('alan', '-'))} (Öneri: {u.get('oneri', '-')})" for u in uyarilar])
     else:
         uyari_blok = "- Risk esigi asimi / uyari bulunmamaktadir."
     
@@ -165,6 +165,9 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
 
     return f"""# Yönetici Tedarik Risk Denetim Raporu (Ajan 3)
 
+## Risk Uyarilari
+{uyari_blok}
+
 - **Rapor Kimliği:** `{onay_cikti['mesaj_id']}`
 - **Denetim Durumu:** **ONAYLANDI**
 - **Kaynak:** `{icerik.get('kaynak', 'Bilinmiyor')}`
@@ -175,8 +178,7 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
 - Toplam Uyarlanmış Maliyet: {ozet.get('toplam_uyarlanmis_maliyet_tl', 0):,.2f} TL
 - Döviz Maruziyet Oranı: %{ozet.get('doviz_maruziyet_orani', 0) * 100:.2f}
 
-## Risk Uyarilari
-{uyari_blok}
+
 
 ## 2. Emtia Kırılımı
 {emtia_tablo}
