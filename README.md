@@ -68,7 +68,7 @@ python src/cekirdek.py
 Kendi isteminizle:
 
 ```
-python src/cekirdek.py "kendi isteminiz"
+python src/cekirdek.py --is "kendi isteminiz"
 ```
 
 ### Aracı Değiştirme

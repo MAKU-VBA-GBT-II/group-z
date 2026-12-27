@@ -44,6 +44,8 @@ def is_girisi(ayar: dict[str, Any]) -> str:
 def arac_secimi(ayar: dict[str, Any]) -> str:
     """(a) Ayardaki araç listesinden Zed ACP aracı seçtirir."""
     liste = ayar.get("arac_listesi") or list(ayar.get("ajanlar", {}).keys())
+    if "opencode" in ayar.get("ajanlar", {}) and "opencode" not in liste:
+        liste = [*liste, "opencode"]
     varsayilan = ayar.get("varsayilan_arac", liste[0] if liste else "")
     print("\nKullanılabilir Zed ACP araçları:")
     for i, ad in enumerate(liste, 1):
