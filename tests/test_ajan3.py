@@ -102,6 +102,7 @@ def test_ajan3_dynamic_tables(tmp_path):
 
 def test_ajan3_icerik_kurlar_onay(tmp_path):
     ajan1_path = tmp_path / "ajan1.json"
+    (tmp_path / "siparisler.csv").write_text("siparis_id,emtia,miktar,birim\n", encoding="utf-8")
     ajan2_path = tmp_path / "ajan2.json"
     output_path = tmp_path / "output.json"
     rapor_path = tmp_path / "rapor.md"
@@ -141,6 +142,7 @@ def test_ajan3_icerik_kurlar_onay(tmp_path):
         "python", "src/ajan3_denetim.py",
         "--girdi", str(ajan2_path),
         "--ajan1", str(ajan1_path),
+        "--siparisler", str(tmp_path / "siparisler.csv"),
         "--cikti", str(output_path),
         "--rapor", str(rapor_path),
     ]
