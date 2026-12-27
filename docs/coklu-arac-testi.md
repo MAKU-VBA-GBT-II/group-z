@@ -24,11 +24,11 @@ Not: Issue'da adı geçen Gemini CLI, 18 Haziran 2026'dan beri ücretsiz kişise
 
 | Ölçüt | vibe-acp | opencode acp |
 |---|---|---|
-| Sürüm / model | OpenCode 2.6.7, ücretsiz katman (kayıtta model adı yok) | DOLDUR |
-| Kurulum | Windows: Node.js 26.15.1, `npm install -g @opencode/cli`; `config.json` içine `opencode` ayarı | DOLDUR |
-| Toplam süre | Tamamlanamadı. Ajan 1 yaklaşık 78 sn, Ajan 2 yaklaşık 58 sn; 2 dk 23 sn sonra Ajan 3 durdu | DOLDUR |
-| İzin isteme davranışı | `onay_modu: sor` olduğu hâlde izin sorulmadı; kabuk komutları ve dosya düzenleme doğrudan çalıştı | DOLDUR |
-| Geri gönderme sayısı | 0 | DOLDUR |
-| Ajan 3 kararı | Karar yok: `Free usage limit reached` (429) | DOLDUR |
-| Çıktı farkları | DOLDUR (vibe koşusundan sonra) | DOLDUR |
-| Oturum kaydı | `runs/kosu-20261227_193349/oturum.jsonl` (yerel yollar maskelendi) | DOLDUR |
+| Sürüm / model | DOLDUR | OpenCode 2.6.7, ücretsiz katman (kayıtta model adı yok) |
+| Kurulum | DOLDUR | Windows: Node.js 26.15.1, `npm install -g @opencode/cli`; `config.json` içine `opencode` ayarı |
+| Toplam süre | DOLDUR | Tamamlanamadı. Ajan 1 yaklaşık 78 sn, Ajan 2 yaklaşık 58 sn; 2 dk 23 sn sonra Ajan 3 durdu |
+| İzin isteme davranışı | DOLDUR | `onay_modu: sor` olduğu hâlde izin sorulmadı; kabuk komutları ve dosya düzenleme doğrudan çalıştı |
+| Geri gönderme sayısı | DOLDUR | 0 |
+| Ajan 3 kararı | DOLDUR | Karar yok: `Free usage limit reached` (429) |
+| Çıktı farkları | DOLDUR (vibe koşusundan sonra) | DOLDUR (vibe koşusundan sonra) |
+| Oturum kaydı | DOLDUR | `runs/kosu-20261227_193349/oturum.jsonl` (yerel yollar maskelendi) |
