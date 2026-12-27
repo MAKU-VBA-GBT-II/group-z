@@ -98,3 +98,52 @@ def test_ajan3_dynamic_tables(tmp_path):
     rapor_content = rapor_path.read_text(encoding="utf-8")
     assert "| Çelik | 600.00 | %60.0 |" in rapor_content
     assert "Raporlama Zamanı:" in rapor_content
+
+
+def test_ajan3_icerik_kurlar_onay(tmp_path):
+    ajan1_path = tmp_path / "ajan1.json"
+    ajan2_path = tmp_path / "ajan2.json"
+    output_path = tmp_path / "output.json"
+    rapor_path = tmp_path / "rapor.md"
+
+    ajan1_path.write_text(json.dumps({
+        "mesaj_id": "msg-a1-test",
+        "gonderen": "ajan1",
+        "alici": "ajan2",
+        "asama": "toplama",
+        "durum": "kabul",
+        "icerik": {
+            "kurlar": [
+                {"para_birimi": "USD", "satis": 35.0},
+                {"para_birimi": "EUR", "satis": 38.0}
+            ]
+        }
+    }), encoding="utf-8")
+
+    ajan2_path.write_text(json.dumps({
+        "mesaj_id": "msg-a2-test",
+        "gonderen": "ajan2",
+        "alici": "ajan3",
+        "asama": "analiz",
+        "durum": "kabul",
+        "icerik": {
+            "ozet": {
+                "referans_kur_usd_try": 35.0,
+                "referans_kur_eur_try": 38.0
+            },
+            "siparisler": [
+                {"siparis_id": "S1", "ilgili_emtia": "Celik", "onerilen_tedarikci": "T1", "toplam_tutar_tl": 500.0}
+            ]
+        }
+    }), encoding="utf-8")
+
+    cmd = [
+        "python", "src/ajan3_denetim.py",
+        "--girdi", str(ajan2_path),
+        "--ajan1", str(ajan1_path),
+        "--cikti", str(output_path),
+        "--rapor", str(rapor_path),
+    ]
+    subprocess.run(cmd, check=True)
+    output_data = json.loads(output_path.read_text(encoding="utf-8"))
+    assert output_data["durum"] == "onay"

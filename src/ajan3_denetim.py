@@ -239,7 +239,7 @@ def capraz_dogrulama(
         a1_kurlar = {}
         for k in a1_icerik.get("kurlar", []):
             if isinstance(k, dict) and "para_birimi" in k and "satis" in k:
-                a1_kurlar[k["para_birimi"].upper()] = float(k["satis"])
+                a1_kurlar[k["para_birimi"].upper() + "/TRY"] = float(k["satis"])
 
         kur_eslesme = [
             ("referans_kur_usd_try", "USD/TRY"),
