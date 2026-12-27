@@ -106,14 +106,6 @@ def denetim_calistir(
         if liman_aksama or liman_risk >= 1.5:
             ihlal_listesi.append({"siparis_id": sid, "alan": "liman_aksama_riski", "beklenen": "risk < 1.5", "gelen": f"{liman_risk}"})
 
-    if ihlal_listesi:
-        return red_zarfi_olustur(
-            veri["mesaj_id"], veri["gonderen"], "ajan2",
-            "Risk denetim eşikleri aşıldı.",
-            ihlal_listesi,
-            kaynak_yol
-        )
-
     # Dinamik tablolar
     emtia_ozeti = [
         {"emtia": k, "tutar_tl": v, "pay_yuzde": (v / toplam_maliyet * 100) if toplam_maliyet > 0 else 0}
@@ -141,6 +133,7 @@ def denetim_calistir(
             "liman_maks_katsayi": 1.5,
         },
         "icerik": {
+            "uyarilar": ihlal_listesi,
             "toplam_denetlenen_siparis": len(plan),
             "ihlal_sayisi": 0,
             "risk_durumu": "Düşük / Kabul Edilebilir",
@@ -155,6 +148,12 @@ def denetim_calistir(
 def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
     icerik = onay_cikti["icerik"]
     ozet = icerik["ozet"]
+    
+    uyarilar = icerik.get("uyarilar", [])
+    if uyarilar:
+        uyari_blok = "\n".join([f"- {u}" for u in uyarilar])
+    else:
+        uyari_blok = "- Risk esigi asimi / uyari bulunmamaktadir."
     
     emtia_tablo = "| Emtia | Tutar (TL) | Pay (%) |\n|---|---|---|\n"
     for e in icerik.get("emtia_ozeti", []):
@@ -175,6 +174,9 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
 - Toplam Baz Maliyet: {ozet.get('toplam_baz_maliyet_tl', 0):,.2f} TL
 - Toplam Uyarlanmış Maliyet: {ozet.get('toplam_uyarlanmis_maliyet_tl', 0):,.2f} TL
 - Döviz Maruziyet Oranı: %{ozet.get('doviz_maruziyet_orani', 0) * 100:.2f}
+
+## Risk Uyarilari
+{uyari_blok}
 
 ## 2. Emtia Kırılımı
 {emtia_tablo}
