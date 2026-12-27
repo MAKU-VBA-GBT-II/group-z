@@ -15,8 +15,7 @@ AJAN1_YOL = KOK / "runs" / "oturum-001" / "ajan1.json"
 
 
 def _ajan1_oku():
-    if not AJAN1_YOL.exists():
-        pytest.skip("runs/oturum-001/ajan1.json bulunamadı")
+    assert AJAN1_YOL.exists(), f"Test verisi eksik: {AJAN1_YOL}"
     return json.loads(AJAN1_YOL.read_text(encoding="utf-8"))
 
 
