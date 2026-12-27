@@ -233,12 +233,28 @@ def capraz_dogrulama(
             })
 
         # 3. Kurlar (Ajan 1 vs Ajan 2)
-        # Ajan 1'in yapısını varsayalım: icerik.ozet veya direkt root
-        a1_ozet = a1_veri.get("icerik", {}).get("ozet", a1_veri)
-        for kur_alan in ["referans_kur_usd_try", "referans_kur_eur_try"]:
-            a1_kur = a1_ozet.get(kur_alan)
+        # Ajan 1 kurlarini icerik.kurlar listesinden (veya fallback olarak icerik.ozet) oku
+        a1_icerik = a1_veri.get("icerik", a1_veri)
+        a1_ozet = a1_icerik.get("ozet", {})
+        a1_kurlar = {}
+        for k in a1_icerik.get("kurlar", []):
+            if isinstance(k, dict) and "para_birimi" in k and "satis" in k:
+                a1_kurlar[k["para_birimi"].upper() + "/TRY"] = float(k["satis"])
+
+        kur_eslesme = [
+            ("referans_kur_usd_try", "USD/TRY"),
+            ("referans_kur_eur_try", "EUR/TRY"),
+        ]
+        for kur_alan, cift in kur_eslesme:
+            a1_kur = a1_kurlar.get(cift, a1_ozet.get(kur_alan))
             a2_kur = a2_ozet.get(kur_alan)
-            if a1_kur and a2_kur and abs(a1_kur - a2_kur) > 0.0001:
+            if a1_kur is None:
+                sorunlar.append({
+                    "alan": kur_alan,
+                    "beklenen": f"{cift} kuru Ajan 1 ciktisinda bulunmali",
+                    "gelen": None
+                })
+            elif a2_kur is None or abs(float(a1_kur) - float(a2_kur)) > 0.0001:
                 sorunlar.append({
                     "alan": kur_alan,
                     "beklenen": a1_kur,
