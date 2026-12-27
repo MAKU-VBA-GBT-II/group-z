@@ -349,6 +349,43 @@ function sonucYaz(sonuc) {
             p3.appendChild(r);
         }
     }
+    if (a3 && typeof a3 !== "string") {
+        const riskRenkleri = { dusuk: "green", orta: "yellow", yuksek: "red" };
+        const riskEtiketleri = { dusuk: "Düşük", orta: "Orta", yuksek: "Yüksek" };
+        const riskKey = String(a3.risk_durumu || "").toLowerCase();
+        const riskRengi = Object.prototype.hasOwnProperty.call(riskRenkleri, riskKey) ? riskRenkleri[riskKey] : null;
+        const uyarilar = Array.isArray(a3.uyarilar) ? a3.uyarilar : [];
+        if (riskRengi || uyarilar.length) {
+            const pUyarilar = bolum("Uyarılar");
+            if (riskRengi) {
+                const riskSatiri = document.createElement("p");
+                const riskEtiketi = document.createElement("span");
+                riskEtiketi.textContent = "Risk: " + riskEtiketleri[riskKey];
+                riskEtiketi.style.backgroundColor = riskRengi;
+                riskEtiketi.style.color = riskKey === "orta" ? "black" : "white";
+                riskSatiri.appendChild(riskEtiketi);
+                pUyarilar.appendChild(riskSatiri);
+            }
+            if (!uyarilar.length) {
+                const yok = document.createElement("p");
+                yok.textContent = "uyarı yok";
+                pUyarilar.appendChild(yok);
+            } else {
+                const ul = document.createElement("ul");
+                for (const u of uyarilar) {
+                    if (!u || typeof u !== "object") continue;
+                    const li = document.createElement("li");
+                    li.textContent =
+                        "Sipariş: " + (u.siparis_no ?? "") +
+                        " | Neden: " + (u.neden ?? "") +
+                        " | Etki: " + (u.etki_tl ?? "") + " TL" +
+                        " | Öneri: " + (u.oneri ?? "");
+                    ul.appendChild(li);
+                }
+                pUyarilar.appendChild(ul);
+            }
+        }
+    }
 }
 
 async function olaylariYukle() {
@@ -473,11 +510,15 @@ def sonuc_oku(kok: Path) -> dict[str, Any]:
         except OSError:
             continue
     if a3 is not None or rapor:
+        icerik = a3.get("icerik") if a3 and isinstance(a3.get("icerik"), dict) else {}
+        ham_uyarilar = icerik.get("uyarilar")
         sonuc["ajan3"] = {
             "durum": a3.get("durum") if a3 else None,
             "gerekce": a3.get("gerekce") if a3 else None,
             "sorunlu_alanlar": a3.get("sorunlu_alanlar") if a3 else None,
             "rapor": rapor or None,
+            "risk_durumu": icerik.get("risk_durumu"),
+            "uyarilar": ham_uyarilar if isinstance(ham_uyarilar, list) else [],
         }
     return sonuc
 
