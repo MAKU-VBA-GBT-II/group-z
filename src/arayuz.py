@@ -233,17 +233,19 @@ WEB_INDEX = """<!doctype html>
 <head><meta charset="utf-8"><title>Grup Z Web GUI</title></head>
 <body>
 <h1>Grup Z Web GUI</h1>
-<form method="post" action="/start" enctype="multipart/form-data">
+<form id="baslat-form">
 <label>Sipariş CSV: <input type="file" name="csv" accept=".csv"></label>
 <label>Sipariş fiyat eşiği (%): <input type="number" name="price_threshold" value="10" step="any" min="0"></label>
 <label>Emtia hareket eşiği (%): <input type="number" name="commodity_threshold" value="15" step="any" min="0"></label>
 <button type="submit">Başlat</button>
 </form>
-<form method="post" action="/cancel"><button type="submit">İptal</button></form>
-<div>Ajan 1: <span id="status-ajan1"></span></div>
-<div>Ajan 2: <span id="status-ajan2"></span></div>
-<div>Ajan 3: <span id="status-ajan3"></span></div>
+<form id="iptal-form"><button type="submit">İptal</button></form>
+<div>Ajan 1: <span id="status-ajan1">Bekliyor</span></div>
+<div>Ajan 2: <span id="status-ajan2">Bekliyor</span></div>
+<div>Ajan 3: <span id="status-ajan3">Bekliyor</span></div>
 <div id="permission-card"></div>
+<h2>Sonuçlar</h2>
+<div id="sonuc"></div>
 <div id="status">__STATUS__</div>
 <script>
 function durumYaz(mesaj) {
@@ -254,6 +256,101 @@ function kararVer(key, karar) {
         .then(olaylariYukle)
         .catch(() => durumYaz("Karar gönderilemedi."));
 }
+function baslat(event) {
+    event.preventDefault();
+    const form = document.getElementById("baslat-form");
+    durumYaz("Başlatılıyor...");
+    fetch("/start", {method: "POST", body: new FormData(form)})
+        .then((response) => response.json())
+        .then((data) => {
+            if (data.error) {
+                durumYaz("Hata: " + data.error);
+            } else {
+                durumYaz("Başlatıldı (pid: " + data.pid + ").");
+                olaylariYukle();
+            }
+        })
+        .catch(() => durumYaz("Başlatma isteği gönderilemedi."));
+}
+function iptal(event) {
+    event.preventDefault();
+    fetch("/cancel", {method: "POST"})
+        .then((response) => response.json())
+        .then(() => {
+            durumYaz("İptal isteği gönderildi.");
+            olaylariYukle();
+        })
+        .catch(() => durumYaz("İptal isteği gönderilemedi."));
+}
+document.getElementById("baslat-form").addEventListener("submit", baslat);
+document.getElementById("iptal-form").addEventListener("submit", iptal);
+
+function sonucYaz(sonuc) {
+    const kok = document.getElementById("sonuc");
+    kok.replaceChildren();
+    function bolum(baslik) {
+        const h = document.createElement("h3");
+        h.textContent = baslik;
+        kok.appendChild(h);
+        const p = document.createElement("p");
+        kok.appendChild(p);
+        return p;
+    }
+    function liste(p, satirlar) {
+        const ul = document.createElement("ul");
+        for (const s of satirlar) {
+            const li = document.createElement("li");
+            li.textContent = s;
+            ul.appendChild(li);
+        }
+        p.appendChild(ul);
+    }
+    const a1 = sonuc.ajan1;
+    const p1 = bolum("Ajan 1 özeti");
+    if (typeof a1 === "string") {
+        p1.textContent = "Ajan 1: " + a1;
+    } else {
+        const satirlar = [];
+        for (const k of a1.kurlar || []) satirlar.push(k.para_birimi + ": alis " + k.alis + " / satis " + k.satis + " (" + k.tarih + ")");
+        for (const e of a1.emtialar || []) satirlar.push(e.emtia_adi + ": " + e.birim_fiyat_usd + " " + e.birim);
+        for (const l of a1.limanlar || []) satirlar.push(l.liman_adi + ": " + l.durum);
+        liste(p1, satirlar.length ? satirlar : ["veri yok"]);
+    }
+    const a2 = sonuc.ajan2;
+    const p2 = bolum("Ajan 2 özeti");
+    if (typeof a2 === "string") {
+        p2.textContent = "Ajan 2: " + a2;
+    } else {
+        const satirlar = [
+            "Toplam baz maliyet: " + a2.toplam_baz_maliyet_tl + " TL",
+            "Toplam uyarlanmış maliyet: " + a2.toplam_uyarlanmis_maliyet_tl + " TL",
+            "Fark (uyarlanmış - baz): " + a2.fark_tl + " TL",
+            "Döviz maruziyet oranı: " + a2.doviz_maruziyet_orani
+        ];
+        for (const [ad, sayi] of Object.entries(a2.tedarikci_sayilari || {})) satirlar.push("Önerilen tedarikçi: " + ad + " (" + sayi + " sipariş)");
+        liste(p2, satirlar);
+    }
+    const a3 = sonuc.ajan3;
+    const p3 = bolum("Ajan 3 kararı");
+    if (typeof a3 === "string") {
+        p3.textContent = "Ajan 3: " + a3;
+    } else {
+        const rozet = document.createElement("p");
+        rozet.textContent = "Karar: " + String(a3.durum || "veri yok").toUpperCase();
+        p3.appendChild(rozet);
+        if (a3.gerekce) {
+            const g = document.createElement("p");
+            g.textContent = "Gerekçe: " + a3.gerekce;
+            p3.appendChild(g);
+        }
+        if (a3.rapor) {
+            const r = document.createElement("pre");
+            r.textContent = a3.rapor;
+            p3.appendChild(r);
+        }
+    }
+}
+
 async function olaylariYukle() {
     try {
         const response = await fetch("/events", {cache: "no-store"});
@@ -283,6 +380,7 @@ async function olaylariYukle() {
             box.appendChild(reject);
             card.appendChild(box);
         }
+        if (data.sonuc) sonucYaz(data.sonuc);
         if (data.warning) durumYaz(data.warning);
     } catch (error) {
         durumYaz("Bağlantı koptu; açık izin isteği reddedilecek.");
@@ -301,6 +399,87 @@ window.addEventListener("beforeunload", () => {
 
 def render_index(durum: str = "") -> str:
     return WEB_INDEX.replace("__STATUS__", html.escape(durum, quote=True))
+
+
+VERI_YOK = "veri yok"
+
+
+def _json_oku(yol: Path) -> dict[str, Any] | None:
+    try:
+        veri = json.loads(yol.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return veri if isinstance(veri, dict) else None
+
+
+def _sonuc_klasoru(kok: Path) -> Path | None:
+    """Koşunun çıktılarını barındıran en yeni runs/<oturum> klasörünü bulur."""
+    try:
+        adaylar = [d for d in (kok / "runs").iterdir() if d.is_dir()]
+    except OSError:
+        return None
+    if not adaylar:
+        return None
+    adaylar.sort(key=lambda d: (d.stat().st_mtime, d.name))
+    return adaylar[-1]
+
+
+def sonuc_oku(kok: Path) -> dict[str, Any]:
+    """Sonuç bölümlerini yalnızca koşunun ürettiği gerçek dosyalardan okur.
+
+    Dosya eksik veya bozuksa ilgili bölüm "veri yok" döner; sahte değer üretilmez.
+    """
+    sonuc: dict[str, Any] = {"ajan1": VERI_YOK, "ajan2": VERI_YOK, "ajan3": VERI_YOK}
+    klasor = _sonuc_klasoru(kok)
+    if klasor is None:
+        return sonuc
+
+    a1 = _json_oku(klasor / "ajan1.json")
+    if a1 is not None:
+        icerik = a1.get("icerik") if isinstance(a1.get("icerik"), dict) else {}
+        sonuc["ajan1"] = {
+            "kurlar": icerik.get("kurlar") if isinstance(icerik.get("kurlar"), list) else [],
+            "emtialar": icerik.get("emtialar") if isinstance(icerik.get("emtialar"), list) else [],
+            "limanlar": icerik.get("liman_duyurulari") if isinstance(icerik.get("liman_duyurulari"), list) else [],
+            "zaman": a1.get("zaman") or "",
+        }
+
+    a2 = _json_oku(klasor / "ajan2.json")
+    if a2 is not None:
+        icerik = a2.get("icerik") if isinstance(a2.get("icerik"), dict) else {}
+        ozet = icerik.get("ozet") if isinstance(icerik.get("ozet"), dict) else {}
+        baz = ozet.get("toplam_baz_maliyet_tl")
+        uyar = ozet.get("toplam_uyarlanmis_maliyet_tl")
+        sayilar: dict[str, int] = {}
+        plan = icerik.get("tedarik_plani") if isinstance(icerik.get("tedarik_plani"), list) else []
+        for satir in plan:
+            if isinstance(satir, dict):
+                ad = str(satir.get("onerilen_tedarikci") or "Bilinmiyor")
+                sayilar[ad] = sayilar.get(ad, 0) + 1
+        sonuc["ajan2"] = {
+            "toplam_baz_maliyet_tl": baz,
+            "toplam_uyarlanmis_maliyet_tl": uyar,
+            "fark_tl": uyar - baz if isinstance(baz, (int, float)) and isinstance(uyar, (int, float)) else None,
+            "doviz_maruziyet_orani": ozet.get("doviz_maruziyet_orani"),
+            "tedarikci_sayilari": sayilar,
+        }
+
+    a3 = _json_oku(klasor / "ajan3.json")
+    rapor = ""
+    for ad in ("ajan3_raporu.md", "ajan3_onay_raporu.md"):
+        try:
+            rapor = (klasor / ad).read_text(encoding="utf-8")
+            break
+        except OSError:
+            continue
+    if a3 is not None or rapor:
+        sonuc["ajan3"] = {
+            "durum": a3.get("durum") if a3 else None,
+            "gerekce": a3.get("gerekce") if a3 else None,
+            "sorunlu_alanlar": a3.get("sorunlu_alanlar") if a3 else None,
+            "rapor": rapor or None,
+        }
+    return sonuc
 
 
 class WebGuiApplication:
@@ -349,6 +528,21 @@ class WebGuiApplication:
         hedef.write_bytes(data)
         return hedef
 
+    def _ipc_sifirla(self) -> None:
+        """Önceki koşunun IPC durum/karar dosyalarını siler.
+
+        Yalnızca GUI'nin kendi temp IPC dizinindeki dosyalara dokunur;
+        runs/ ve logs/ klasörlerine girilmez.
+        """
+        if self.ipc_path is None:
+            return
+        for desen in ("event-*.json", "decision-*.json", "shutdown.json"):
+            for dosya in self.ipc_path.glob(desen):
+                try:
+                    dosya.unlink()
+                except OSError:
+                    pass
+
     def start(
         self,
         dosya: tuple[str, bytes] | None,
@@ -363,6 +557,7 @@ class WebGuiApplication:
             if self.process is not None and self.process.poll() is None:
                 raise RuntimeError("Bir süreç zaten çalışıyor")
             self.process = None
+            self._ipc_sifirla()
             self.ipc_path = self.temp_path / f"run-{uuid.uuid4().hex}"
             self.ipc_path.mkdir(parents=True, exist_ok=False)
             with self._event_lock:
@@ -448,9 +643,10 @@ class WebGuiApplication:
         self.refresh_events()
         with self._event_lock:
             return {
-                "status": dict(self.status_by_agent),
+                "status": {"ajan1": "Bekliyor", "ajan2": "Bekliyor", "ajan3": "Bekliyor", **self.status_by_agent},
                 "permissions": list(self.pending_permissions.values()),
                 "warning": self.last_error,
+                "sonuc": sonuc_oku(self.kok),
             }
 
     def decide(self, request_key: str, decision: str) -> bool:
