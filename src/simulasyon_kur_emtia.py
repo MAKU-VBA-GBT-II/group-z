@@ -44,8 +44,10 @@ def tcmb_kur_cek():
                 print("Kurlar yedek API (open.er-api.com) üzerinden çekildi.")
                 return kurlar["USD"], kurlar["EUR"]
     except Exception as e:
-        print(f"Yedek API'den de kur çekilemedi: {e}. Varsayılan statik değerler kullanılıyor.")
+        raise RuntimeError(f"Kur verisi TCMB ve yedek API'den alinamadi: {e}") from e
 
+    if "USD" not in kurlar or "EUR" not in kurlar:
+        raise RuntimeError("Kur verisi eksik veya alinamadi.")
     return kurlar["USD"], kurlar["EUR"]
 
 def emtia_fiyatlari_al():
