@@ -26,7 +26,7 @@ Not: Issue'da adı geçen Gemini CLI, 18 Haziran 2026'dan beri ücretsiz kişise
 
 | Ölçüt | vibe-acp | opencode acp |
 |---|---|---|
-| Sürüm / model | DOLDUR (`vibe --version`) | OpenCode 2.6.7, ücretsiz katman (kayıtta model adı yok) |
+| Sürüm / model | vibe 3.2.9 (kayıtta model adı yok) | OpenCode 2.6.7, ücretsiz katman (kayıtta model adı yok) |
 | Kurulum | Windows: `uv` kurulumu, `uv tool install mistral-vibe`, `vibe --setup` (tarayıcıdan Mistral hesabıyla giriş) | Windows: Node.js 26.15.1, `npm install -g @opencode/cli`; `config.json` içine `opencode` ayarı |
 | Toplam süre | Tamamlandı: 4 dk 50 sn (izin bekleme süreleri dahil). Ajan 1 118 sn, Ajan 2 67 sn, Ajan 3 105 sn | Tamamlanamadı. Ajan 1 yaklaşık 78 sn, Ajan 2 yaklaşık 58 sn; 2 dk 23 sn sonra Ajan 3 durdu |
 | İzin isteme davranışı | `onay_modu: sor` ile izin soruldu (kayıtta 9 karar: 8 onay, 1 ret; reddedilen komut test çalıştırmaydı) | `onay_modu: sor` olduğu hâlde izin sorulmadı; kabuk komutları ve dosya düzenleme doğrudan çalıştı |
