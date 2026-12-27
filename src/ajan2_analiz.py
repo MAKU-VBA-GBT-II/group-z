@@ -21,6 +21,7 @@ from typing import Any
 import pandas as pd
 
 BAZ_KURLAR = {"TRY": 1.0, "USD": 34.50, "EUR": 37.80}
+ZORUNLU_SIPARIS_SUTUNLARI = ("para_birimi", "ilgili_emtia", "teslimat_limani")
 
 
 def simdi_iso() -> str:
@@ -316,12 +317,12 @@ def calistir(
         return red_zarfi
 
     siparis_df = pd.read_csv(siparis_yolu, encoding="utf-8")
-    if "ilgili_emtia" not in siparis_df.columns:
-        siparis_df["ilgili_emtia"] = siparis_df["urun_kategorisi"]
-    if "teslimat_limani" not in siparis_df.columns:
-        siparis_df["teslimat_limani"] = siparis_df["depo_bolgesi"]
-    if "para_birimi" not in siparis_df.columns:
-        siparis_df["para_birimi"] = "TRY"
+    eksik = [s for s in ZORUNLU_SIPARIS_SUTUNLARI if s not in siparis_df.columns]
+    if eksik:
+        raise ValueError(
+            f"Sipariş CSV'sinde zorunlu sütun eksik: {', '.join(eksik)} ({siparis_yolu}). "
+            "Dosyayı 'python src/siparis_ajan2_uret.py' ile üretin."
+        )
     sonuc = tedarik_planini_hesapla(
         piyasa_veri,
         siparis_df,
@@ -336,14 +337,18 @@ def main() -> int:
     kok = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Ajan 2: Piyasa ve Sipariş Optimizasyon Motoru")
     parser.add_argument("--piyasa", required=True, help="Ajan 1 JSON girdisi (runs/<oturum-id>/ajan1.json)")
-    parser.add_argument("--siparisler", default=str(kok / "data" / "tedarik_siparisleri.csv"), help="Sentetik sipariş CSV yolu")
+    parser.add_argument("--siparisler", default=str(kok / "data" / "siparisler_ajan2.csv"), help="Sentetik sipariş CSV yolu")
     parser.add_argument("--cikti", help="Çıktı JSON yolu (varsayılan: piyasa dosyasının klasöründe ajan2.json)")
     parser.add_argument("--max-yas-saat", type=int, default=72, help="Bayat veri sınırı (saat)")
     args = parser.parse_args()
     if args.cikti is None:
         args.cikti = str(Path(args.piyasa).with_name("ajan2.json"))
 
-    sonuc = calistir(Path(args.piyasa), Path(args.siparisler), Path(args.cikti), max_yas_saat=args.max_yas_saat)
+    try:
+        sonuc = calistir(Path(args.piyasa), Path(args.siparisler), Path(args.cikti), max_yas_saat=args.max_yas_saat)
+    except ValueError as hata:
+        print(f"[AJAN 2 HATA] {hata}", file=sys.stderr)
+        return 1
     if sonuc["durum"] == "red":
         print(f"[AJAN 2 RED] İş geri gönderildi -> {args.cikti}")
         print(f"  Gerekçe: {sonuc['gerekce']}")

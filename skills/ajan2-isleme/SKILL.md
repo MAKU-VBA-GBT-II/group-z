@@ -37,5 +37,8 @@ python src/ajan2_analiz.py --piyasa runs/<oturum-id>/ajan1.json --siparisler dat
 4. Emtia bazında önerilen tedarikçiyi belirle.
 5. Sonucu `ajan2-teslim`'e devret.
 
+## Sipariş CSV'si
+`data/siparisler_ajan2.csv`, `python src/siparis_ajan2_uret.py` ile üretilir. Emtia ve liman adları Ajan 1 ile birebir aynıdır. `para_birimi`, `ilgili_emtia` veya `teslimat_limani` sütunu yoksa çalışma açık hata ile durur.
+
 ## Bilinen sınır
-Piyasa verisinde olmayan emtia veya liman için sapma ve risk 0 / 1,0 kabul edilir. Örnek çalıştırmada yalnızca `Çelik` ve `Mersin` verisi var.
+Kategori-emtia, bölge-liman ve para birimi atamaları sentetik veri varsayımıdır. Piyasa verisinde bulunmayan emtia veya liman için sapma ve risk 0 / 1,0 kabul edilir.
