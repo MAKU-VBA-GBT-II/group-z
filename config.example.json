@@ -26,12 +26,6 @@
     }
   ],
   "ajanlar": {
-    "opencode": {
-      "ad": "OpenCode (Zed ACP)",
-      "komut": "opencode",
-      "argumanlar": ["acp"],
-      "not": "OpenCode yerel kurulumu ile calisir."
-    },
     "vibe": {
       "ad": "Mistral Vibe (Zed ACP)",
       "komut": "vibe-acp",
@@ -54,7 +48,7 @@
       "ad": "OpenCode (Zed ACP)",
       "komut": "opencode",
       "argumanlar": ["acp"],
-      "not": "opencode henüz bu makinede kurulu/denenmedi, yalnızca tanım eklendi"
+      "not": "OpenCode yerel kurulumu ile calisir."
     }
   }
 }
