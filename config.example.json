@@ -5,7 +5,7 @@
   "zaman_asimi_sn": 180,
   "kosu_dizini": "runs",
   "max_geri_gonderme": 2,
-  "arac_listesi": ["vibe", "claude", "codex"],
+  "arac_listesi": ["vibe", "claude", "codex", "opencode"],
   "varsayilan_arac": "vibe",
   "varsayilan_gorev": "Ajan 1 TCMB today.xml, Trading Economics commodities ve Denizcilik uab.gov.tr duyurularından gerçek piyasa verisi çeksin; Ajan 2 bu veriyi data/siparisler_ajan2.csv ile birleştirip tedarik planı üretsin; Ajan 3 skill talimatlarını izleyerek denetlesin; her ajan docs/mesaj-bicimi.md sözleşmesiyle yazsın.",
   "ajan_zinciri": [
@@ -43,6 +43,12 @@
       "komut": "npx",
       "argumanlar": ["-y", "@agentclientprotocol/codex-acp"],
       "not": "ChatGPT Plus / Codex yerel oturumu ile calisir."
+    },
+    "opencode": {
+      "ad": "OpenCode (Zed ACP)",
+      "komut": "opencode",
+      "argumanlar": ["acp"],
+      "not": "OpenCode ile Ajan 1 ve 2 denendi; Ajan 3 ücretsiz model sınırına takıldı (docs/coklu-arac-testi.md)."
     }
   }
 }

@@ -13,7 +13,7 @@ Doğrulanmış Ajan 1 verisini sipariş CSV'siyle birleştirir ve `tedarik_plani
 - Sipariş CSV'si (`--siparisler`), sütunlar: `siparis_id`, `tedarikci`, `ilgili_emtia`, `teslimat_limani`, `para_birimi`, `miktar`, `birim_fiyat_tl`, `toplam_tutar_tl`, `teslimat_durumu`
 
 ## Hesaplama kuralları
-1. **Kur değişimi (%):** `(güncel_satış - baz_kur) / baz_kur * 100`. Baz kurlar: USD 34,50, EUR 37,80, TRY için 0.
+1. **Kur değişimi (%):** `(güncel_satış - baz_kur) / baz_kur * 100`. Baz kurlar (TCMB döviz satış, 01.12.2026): USD 50,8380, EUR 55,4804, TRY için 0. `--baz-usd` ve `--baz-eur` ile değiştirilebilir.
 2. **Emtia sapması (%):** Ajan 1'deki `gunluk_degisim_yuzde`. Eşleşen emtia yoksa 0.
 3. **Liman riski:** `risk_katsayisi` (yoksa 1,0). Liman durumu `Normal` değilse veya katsayı 1,15'ten büyükse `liman_aksama_riski` doğru olur.
 4. **Piyasa uyarlamalı birim fiyat:** `birim_fiyat * (1 + kur/100) * (1 + emtia/100) * (1 + (risk-1) * 0,1)`; toplam tutar = birim fiyat × miktar.
@@ -25,8 +25,10 @@ Her satırda kaynak (sipariş dosyası + kur + emtia + liman) ve üretim zamanı
 
 ## Nasıl çalıştırılır
 ```
-python src/ajan2_analiz.py --piyasa data/ajan1_cikti.json --siparisler data/siparisler_ajan2.csv --max-yas-saat 100000 --cikti data/ajan2_onay_cikti.json
+python src/ajan2_analiz.py --piyasa runs/<oturum-id>/ajan1.json --siparisler data/siparisler_ajan2.csv --cikti runs/<oturum-id>/ajan2.json
 ```
+
+**Tazelik kuralı:** Ajan 1 çıktısı en fazla 72 saatlik olabilir. Daha eskiyse Ajan 2 gerekçeli red zarfı yazar; bu durumda sınır gevşetilmez, Ajan 1 yeniden çalıştırılır (`ajan1-teslim`).
 
 ## Adımlar
 1. `ajan2-alma` geçtiyse siparişleri `pandas.read_csv` ile oku.
@@ -35,5 +37,8 @@ python src/ajan2_analiz.py --piyasa data/ajan1_cikti.json --siparisler data/sipa
 4. Emtia bazında önerilen tedarikçiyi belirle.
 5. Sonucu `ajan2-teslim`'e devret.
 
+## Sipariş CSV'si
+`data/siparisler_ajan2.csv`, `python src/siparis_ajan2_uret.py` ile üretilir. Emtia ve liman adları Ajan 1 ile birebir aynıdır. `para_birimi`, `ilgili_emtia` veya `teslimat_limani` sütunu yoksa çalışma açık hata ile durur.
+
 ## Bilinen sınır
-Piyasa verisinde olmayan emtia veya liman için sapma ve risk 0 / 1,0 kabul edilir. Örnek çalıştırmada yalnızca `Çelik` ve `Mersin` verisi var.
+Kategori-emtia, bölge-liman ve para birimi atamaları sentetik veri varsayımıdır. Piyasa verisinde bulunmayan emtia veya liman için sapma ve risk 0 / 1,0 kabul edilir.

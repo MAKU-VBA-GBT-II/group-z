@@ -11,7 +11,7 @@ Ajan 2 (Veri Birleştirme ve Tedarik Optimizasyonu) hattının 1. aşamasıdır.
 ## Dosyalar
 | Dosya | Rol |
 |---|---|
-| `data/ajan1_cikti.json` (veya `--piyasa` ile verilen JSON) | Girdi: Ajan 1 piyasa verisi |
+| `runs/<oturum-id>/ajan1.json` (`--piyasa` ile verilir, zorunlu) | Girdi: Ajan 1 piyasa verisi |
 | `docs/mesaj-bicimi.md` | Referans: mesaj ve geri gönderme şeması |
 | `src/ajan2_analiz.py` | Doğrulama motoru |
 | `data/ajan2_red_cikti.json` | Hatalı girdide üretilen red zarfı |
@@ -30,7 +30,7 @@ Herhangi bir kural ihlalinde şu alanlarla zarf yazılır: `mesaj_id` (`red-a2-<
 
 ## Nasıl çalıştırılır
 ```
-python src/ajan2_analiz.py --piyasa data/ajan1_bozuk.json --siparisler data/siparisler_ajan2.csv --cikti data/ajan2_red_cikti.json
+python src/ajan2_analiz.py --piyasa tests/fixtures/ajan1_bozuk.json --siparisler data/siparisler_ajan2.csv --cikti data/ajan2_red_cikti.json
 ```
 Terminalde `[AJAN 2 RED]` ve gerekçe satırı görünür.
 

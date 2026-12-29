@@ -1,0 +1,83 @@
+{
+  "mesaj_id": "msg-a3-onay-20261227195702",
+  "referans_mesaj_id": "msg-a2-20261227195534",
+  "gonderen": "ajan3",
+  "alici": "cekirdek",
+  "asama": "teslim",
+  "durum": "onay",
+  "zaman": "2026-12-27T19:57:02+03:00",
+  "kaynak": "runs/kosu-20261227_195250/ajan2.json",
+  "denetim_kurallari": {
+    "kur_sicrama_esik_yuzde": 10.0,
+    "emtia_sapma_esik_yuzde": 15.0,
+    "liman_maks_katsayi": 1.5
+  },
+  "icerik": {
+    "toplam_denetlenen_siparis": 240,
+    "ihlal_sayisi": 0,
+    "risk_durumu": "Düşük / Kabul Edilebilir",
+    "ozet": {
+      "toplam_siparis_sayisi": 240,
+      "toplam_baz_maliyet_tl": 11493200.49,
+      "toplam_uyarlanmis_maliyet_tl": 11547658.75,
+      "doviz_maruziyet_orani": 0.6667,
+      "referans_kur_usd_try": 51.5492,
+      "referans_kur_eur_try": 55.1722,
+      "maks_kur_degisim_yuzde": 1.4,
+      "maks_emtia_sapma_yuzde": 1.44,
+      "kaynak": "data/siparisler_ajan2.csv + runs/kosu-20261227_195250/ajan1.json",
+      "uretim_zamani": "2026-12-27T19:55:34+03:00"
+    },
+    "emtia_ozeti": [
+      {
+        "emtia": "Plastik / Polietilen",
+        "tutar_tl": 1188894.3099999998,
+        "pay_yuzde": 10.295544194185688
+      },
+      {
+        "emtia": "Çelik",
+        "tutar_tl": 3404052.500000001,
+        "pay_yuzde": 29.478291432884635
+      },
+      {
+        "emtia": "Alüminyum",
+        "tutar_tl": 1304018.7700000003,
+        "pay_yuzde": 11.292494853123374
+      },
+      {
+        "emtia": "Ham Petrol / Nafta",
+        "tutar_tl": 1817889.03,
+        "pay_yuzde": 15.742490052366687
+      },
+      {
+        "emtia": "Bakır",
+        "tutar_tl": 3832804.1399999997,
+        "pay_yuzde": 33.19117946743969
+      }
+    ],
+    "onerilen_tedarikci_dagilimi": [
+      {
+        "tedarikci": "Karadeniz Hammadde",
+        "tutar_tl": 5021698.450000001,
+        "pay_yuzde": 43.48672366162539
+      },
+      {
+        "tedarikci": "Ege Lojistik Ltd.",
+        "tutar_tl": 3404052.500000001,
+        "pay_yuzde": 29.478291432884635
+      },
+      {
+        "tedarikci": "Trakya Paketleme",
+        "tutar_tl": 1304018.7700000003,
+        "pay_yuzde": 11.292494853123374
+      },
+      {
+        "tedarikci": "Anadolu Tedarik A.Ş.",
+        "tutar_tl": 1817889.03,
+        "pay_yuzde": 15.742490052366687
+      }
+    ],
+    "kaynak": "data/siparisler_ajan2.csv + runs/kosu-20261227_195250/ajan1.json",
+    "zaman": "2026-12-27T19:57:02+03:00"
+  }
+}
