@@ -39,7 +39,7 @@ python src/ajan3_denetim.py --girdi data/ajan3_girdi_onay.json --cikti data/ajan
 Gerekçeli red senaryosu:
 
 ```bash
-python src/ajan3_denetim.py --girdi data/ajan3_girdi_red.json --cikti data/ajan3_onay_cikti.json
+python src/ajan3_denetim.py --girdi data/ajan3_girdi_red.json --cikti data/ajan3_red_cikti.json
 ```
 
 ## Adım adım talimat
@@ -50,3 +50,5 @@ python src/ajan3_denetim.py --girdi data/ajan3_girdi_red.json --cikti data/ajan3
 
 
 > Not (#107): Risk eşiği aşımları red yerine onay + uyarı olarak raporlanır.
+
+
