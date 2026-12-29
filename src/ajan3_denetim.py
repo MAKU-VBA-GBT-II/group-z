@@ -254,12 +254,28 @@ def capraz_dogrulama(
                     "beklenen": f"{cift} kuru Ajan 1 ciktisinda bulunmali",
                     "gelen": None
                 })
-            elif a2_kur is None or abs(float(a1_kur) - float(a2_kur)) > 0.0001:
+            elif a2_kur is None:
                 sorunlar.append({
                     "alan": kur_alan,
                     "beklenen": a1_kur,
-                    "gelen": a2_kur
+                    "gelen": None,
                 })
+            else:
+                try:
+                    kur_fark = abs(float(a1_kur) - float(a2_kur))
+                except (TypeError, ValueError):
+                    sorunlar.append({
+                        "alan": kur_alan,
+                        "beklenen": f"sayisal kur ({a1_kur})",
+                        "gelen": a2_kur,
+                    })
+                else:
+                    if kur_fark > 0.0001:
+                        sorunlar.append({
+                            "alan": kur_alan,
+                            "beklenen": a1_kur,
+                            "gelen": a2_kur,
+                        })
 
         if sorunlar:
             return False, red_zarfi_olustur(
