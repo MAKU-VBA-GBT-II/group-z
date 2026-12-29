@@ -1,13 +1,13 @@
 ---
 name: ajan3-teslim
-description: Risk denetimi sonucuna göre ihlal varsa gerekçeli red zarfı, ihlal yoksa onay JSON ve yönetici Markdown raporu üretir; rapordaki her sayı için kaynak ve zaman damgası yazar.
+description: Risk denetimi sonucuna göre ihlal varsa gerekçeli onay + uyarı zarfı, ihlal yoksa onay JSON ve yönetici Markdown raporu üretir; rapordaki her sayı için kaynak ve zaman damgası yazar.
 ---
 
 # ajan3-teslim — Red Zarfı veya Onay JSON + Markdown Rapor Teslimi
 
 ## Ne yapar
 Ajan 3 hattının **3. (son) aşamasıdır**. `skills/ajan3-isleme/SKILL.md` sonucuna göre iki daldan birini üretir:
-- **İhlal veya şema hatası varsa:** `hedef_ajan: "ajan2"` adresli, somut gerekçeli ve `sorunlu_alanlar` listeli **red zarfını** JSON olarak kaydeder; onay Markdown raporu üretmez.
+- **İhlal veya şema hatası varsa:** `hedef_ajan: "ajan2"` adresli, somut gerekçeli ve `sorunlu_alanlar` listeli **onay + uyarı zarfını** JSON olarak kaydeder; onay Markdown raporu üretmez.
 - **İhlal yoksa:** `alici: "cekirdek"`, `durum: "onay"` zarfını JSON olarak yazar ve yönetici **Markdown raporunu** (`reports/ajan3_onay_raporu.md`) oluşturur. JSON çıktısında ve Markdown raporundaki her sayısal göstergenin yanında **kaynak** ve **zaman damgası** bulunur.
 
 ## Kullandığı dosyalar
@@ -16,7 +16,7 @@ Ajan 3 hattının **3. (son) aşamasıdır**. `skills/ajan3-isleme/SKILL.md` son
 | `src/ajan3_denetim.py` | Teslim fonksiyonları (`calistir`, `red_zarfi_olustur`, `markdown_raporu_olustur`) |
 | `data/ajan3_onay_cikti.json` | Çıktı (onay): Denetim onay JSON zarfı |
 | `reports/ajan3_onay_raporu.md` | Çıktı (onay): Kaynak ve zaman damgalı yönetici raporu |
-| `data/ajan3_red_cikti.json` | Çıktı (red): Gerekçeli red zarfı JSON dosyası |
+| `data/ajan3_onay_cikti.json` | Çıktı (red): Gerekçeli onay + uyarı zarfı JSON dosyası |
 
 ## İzlenebilirlik ve çıktı kuralları
 1. **Red zarfı (`durum: "red"`):**
@@ -39,11 +39,11 @@ python src/ajan3_denetim.py --girdi data/ajan3_girdi_onay.json --cikti data/ajan
 Gerekçeli red senaryosu:
 
 ```bash
-python src/ajan3_denetim.py --girdi data/ajan3_girdi_red.json --cikti data/ajan3_red_cikti.json
+python src/ajan3_denetim.py --girdi data/ajan3_girdi_red.json --cikti data/ajan3_onay_cikti.json
 ```
 
 ## Adım adım talimat
-1. Denetim sonucunda `durum == "red"` döndüyse yalnızca `--cikti` dosyasına red zarfını yaz ve gerekçeyi özetle.
+1. Denetim sonucunda `durum == "red"` döndüyse yalnızca `--cikti` dosyasına onay + uyarı zarfını yaz ve gerekçeyi özetle.
 2. `durum == "onay"` döndüyse hem `--cikti` JSON dosyasını hem `--rapor` Markdown dosyasını yaz.
 3. Rapor dosyasındaki tüm sayısal tablolarda `Kaynak` ve `Zaman` sütunlarının dolu olduğunu doğrula.
 4. Kısa test betiğini (`python tests/test_ajan3.py`) çalıştırarak tüm aşamaların geçtiğini doğrula ve ilgili Issue'ya (`#36`) kanıt yorumu ekle.

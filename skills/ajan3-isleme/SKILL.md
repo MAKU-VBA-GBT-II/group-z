@@ -6,7 +6,7 @@ description: Ajan 2 planındaki her sipariş satırını kur sıçraması (%10),
 # ajan3-isleme — Risk Eşikleri Denetimi ve Özet Hesaplama
 
 ## Ne yapar
-Ajan 3 hattının **2. aşamasıdır**. `skills/ajan3-alma/SKILL.md` doğrulamasından geçen tedarik tahsis planındaki her siparişi `src/ajan3_denetim.py` içindeki `denetim_calistir()` fonksiyonu ile üç risk kuralına göre denetler. İhlal varsa ihlal listesini toplayıp teslim aşamasına red zarfı için aktarır; tüm satırlar eşiklerin altındaysa emtia bazlı harcama ve önerilen tedarikçi dağılımını hesaplar.
+Ajan 3 hattının **2. aşamasıdır**. `skills/ajan3-alma/SKILL.md` doğrulamasından geçen tedarik tahsis planındaki her siparişi `src/ajan3_denetim.py` içindeki `denetim_calistir()` fonksiyonu ile üç risk kuralına göre denetler. İhlal varsa ihlal listesini toplayıp teslim aşamasına onay + uyarı zarfı için aktarır; tüm satırlar eşiklerin altındaysa emtia bazlı harcama ve önerilen tedarikçi dağılımını hesaplar.
 
 ## Kullandığı dosyalar
 | Dosya | Rol |
@@ -46,7 +46,7 @@ python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --kur-esik 10.0 
 ## Adım adım talimat
 1. `plan_girdisini_dogrula()` adımının başarıyla geçtiğinden emin ol.
 2. Tüm plan satırları üzerinde kur (%10), emtia (%15) ve liman aksama kontrollerini çalıştır.
-3. En az bir ihlal varsa `siparis_id`, `alan`, `beklenen` ve `gelen` bilgilerini `ihlal_listesi`ne kaydet ve red kararıyla `skills/ajan3-teslim/SKILL.md` aşamasına aktar.
+3. En az bir ihlal varsa `siparis_id`, `alan`, `beklenen` ve `gelen` bilgilerini `ihlal_listesi`ne kaydet ve onay + uyarı kararıyla `skills/ajan3-teslim/SKILL.md` aşamasına aktar.
 4. İhlal yoksa `emtia_ozeti` ve `onerilen_tedarikci_dagilimi` özetlerini hesaplayıp onay kararıyla `skills/ajan3-teslim/SKILL.md` aşamasına geç.
 
 

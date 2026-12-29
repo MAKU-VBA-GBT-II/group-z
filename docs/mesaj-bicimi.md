@@ -25,7 +25,7 @@ Bir ajan gelen mesajı reddederse `durum: "red"` olan bir zarf döner:
 |---|---|---|---|
 | mesaj_id | metin | evet | Reddedilen mesajın kimliği |
 | gonderen | metin | evet | Reddeden ajan |
-| alici | metin | evet | Reddedilen (mesajı gönderen) ajan — red zarfında alıcı, hedef ajan ile aynıdır |
+| alici | metin | evet | Reddedilen (mesajı gönderen) ajan — onay + uyarı zarfında alıcı, hedef ajan ile aynıdır |
 | durum | metin | evet | `red` |
 | hedef_ajan | metin | evet | Düzeltmeyi yapacak olan hedef (`ajan1`|`ajan2`) |
 | gerekce | metin | evet | Neden reddedildi (somut, ölçülebilir) |
@@ -34,7 +34,7 @@ Bir ajan gelen mesajı reddederse `durum: "red"` olan bir zarf döner:
 
 ## Örnekler
 - Başarılı: `runs/oturum-002/ajan1.json`, `runs/<oturum-id>/ajan2.json`
-- Red: `data/ajan3_red_cikti.json`
+- Red: `data/ajan3_onay_cikti.json`
 
 
 ### Ajan 3 Risk Uyarıları Şeması (`#107`)
