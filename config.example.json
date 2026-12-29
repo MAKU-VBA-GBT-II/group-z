@@ -48,7 +48,7 @@
       "ad": "OpenCode (Zed ACP)",
       "komut": "opencode",
       "argumanlar": ["acp"],
-      "not": "OpenCode yerel kurulumu ile calisir."
+      "not": "OpenCode ile Ajan 1 ve 2 denendi; Ajan 3 ücretsiz model sınırına takıldı (docs/coklu-arac-testi.md)."
     }
   }
 }
