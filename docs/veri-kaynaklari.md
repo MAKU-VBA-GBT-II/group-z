@@ -40,7 +40,7 @@ Birimlerin karşılıkları:
 
 * `USD/Bbl`: Dolar / Varil
 
-* **Çelik neden `CNY/T`?** Sitede çelik fiyatı dolar yerine yuan (`CNY`) cinsinden veriliyor. (JSON'da alan adı `birim_fiyat_usd` kalmış ama aslında çelikte değer CNY cinsinden.)
+* **Çelik neden `CNY/T`?** Sitede çelik fiyatı dolar yerine yuan (`CNY`) cinsinden veriliyor. (JSON’da fiyat `birim_fiyat` alanında, para birimi ve ölçü ise `birim` alanında durur.)
 
 * **Plastik / Polietilen satırında neden `Naphtha` geliyor?** Kodda (`ajan1_topla.py`) bu satır için sırayla `polyethylene`, `polypropylene`, `pvc`, `naphtha` aranıyor. Tabloda ilk üçü olmadığı için dördüncü sıradaki `Naphtha` (plastiğin hammaddesi) eşleşip geliyor.
 

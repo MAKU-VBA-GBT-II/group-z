@@ -275,7 +275,7 @@ def emtia_esle(ham_satirlar: list[dict[str, Any]], cekme_zamani: str, tarih: str
         kayit = {
             "emtia_adi": emtia_adi,
             "kaynak_emtia_kodu": bulunan["ad"],
-            "birim_fiyat_usd": round(float(bulunan["fiyat"]), 4),
+            "birim_fiyat": round(float(bulunan["fiyat"]), 4),
             "birim": bulunan["birim"] or varsayilan_birim,
             "gunluk_degisim_yuzde": round(float(bulunan["degisim_pct"]), 2),
             "tarih": tarih,
