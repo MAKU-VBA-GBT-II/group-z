@@ -43,7 +43,7 @@ python src/ajan3_denetim.py --girdi data/ajan3_girdi_red.json --cikti data/ajan3
 ```
 
 ## Adım adım talimat
-1. Denetim sonucunda `durum == "red"` döndüyse yalnızca `--cikti` dosyasına onay + uyarı zarfını yaz ve gerekçeyi özetle.
+1. Denetim sonucunda ihlal veya risk eşiği aşımı varsa `--cikti` dosyasına onay + uyarı zarfını yaz ve gerekçeyi özetle.
 2. `durum == "onay"` döndüyse hem `--cikti` JSON dosyasını hem `--rapor` Markdown dosyasını yaz.
 3. Rapor dosyasındaki tüm sayısal tablolarda `Kaynak` ve `Zaman` sütunlarının dolu olduğunu doğrula.
 4. Kısa test betiğini (`python tests/test_ajan3.py`) çalıştırarak tüm aşamaların geçtiğini doğrula ve ilgili Issue'ya (`#36`) kanıt yorumu ekle.
