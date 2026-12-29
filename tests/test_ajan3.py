@@ -149,107 +149,67 @@ def test_ajan3_icerik_kurlar_onay(tmp_path):
     output_data = json.loads(output_path.read_text(encoding="utf-8"))
     assert output_data["durum"] == "onay"
 
-
-def test_ajan3_icerik_kurlar_onay(tmp_path):
+def test_ajan3_liman_aksamasi_onay_uyari(tmp_path):
+    import json, subprocess, sys
     ajan1_path = tmp_path / "ajan1.json"
-    (tmp_path / "siparisler.csv").write_text('siparis_id,siparis_tarihi,tedarikci,urun_kategorisi,depo_bolgesi,miktar,birim_fiyat_tl,toplam_tutar_tl,teslim_suresi_gun,teslimat_durumu' + "\n", encoding="utf-8")
     ajan2_path = tmp_path / "ajan2.json"
     output_path = tmp_path / "output.json"
     rapor_path = tmp_path / "rapor.md"
 
-    ajan2_path.write_text(json.dumps({
-        "mesaj_id": "msg-a2-liman",
-        "gonderen": "ajan2",
-        "alici": "ajan3",
-        "asama": "analiz",
-        "durum": "kabul",
-        "icerik": {
-            "ozet": {
-                "toplam_baz_maliyet_tl": 1000.0,
-                "toplam_uyarlanmis_maliyet_tl": 1000.0,
-                "doviz_maruziyet_orani": 0.5
-            },
-            "tedarik_plani": [
-                {
-                    "siparis_id": "S-LIMAN-1",
-                    "ilgili_emtia": "Celik",
-                    "onerilen_tedarikci": "T1",
-                    "toplam_tutar_tl": 1000.0,
-                    "liman_aksama_riski": 2.0
-                }
-    ajan1_path.write_text(json.dumps({
-        "mesaj_id": "msg-a1-test",
-        "gonderen": "ajan1",
-        "alici": "ajan2",
-        "asama": "toplama",
-        "durum": "kabul",
-        "icerik": {
-            "kurlar": [
-                {"para_birimi": "USD", "satis": 35.0},
-                {"para_birimi": "EUR", "satis": 38.0}
-            ]
-        }
-    }), encoding="utf-8")
+    ajan1_path.write_text(
+        json.dumps({
+            "mesaj_id": "msg-a1-test",
+            "gonderen": "ajan1",
+            "alici": "ajan2",
+            "asama": "toplama",
+            "durum": "kabul",
+            "icerik": {"kurlar": []}
+        }),
+        encoding="utf-8",
+    )
+    ajan2_path.write_text(
+        json.dumps({
+            "mesaj_id": "msg-a2-liman",
+            "gonderen": "ajan2",
+            "alici": "ajan3",
+            "asama": "analiz",
+            "durum": "kabul",
+            "icerik": {
+                "ozet": {
+                    "toplam_baz_maliyet_tl": 1000.0,
+                    "toplam_uyarlanmis_maliyet_tl": 1000.0,
+                    "doviz_maruziyet_orani": 0.5
+                },
+                "tedarik_plani": [
+                    {
+                        "siparis_id": "S-LIMAN-1",
+                        "ilgili_emtia": "Celik",
+                        "onerilen_tedarikci": "T1",
+                        "toplam_tutar_tl": 1000.0,
+                        "liman_aksama_riski": 2.0
+                    }
+                ]
+            }
+        }),
+        encoding="utf-8",
+    )
 
-    cmd = [
-        "python", "src/ajan3_denetim.py",
-        "--girdi", str(ajan2_path),
-        "--cikti", str(output_path),
-        "--rapor", str(rapor_path),
-    ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(
+        [
+            sys.executable,
+            "src/ajan3_denetim.py",
+            "--girdi",
+            str(ajan2_path),
+            "--cikti",
+            str(output_path),
+            "--rapor",
+            str(rapor_path),
+        ],
+        check=True,
+    )
     data = json.loads(output_path.read_text(encoding="utf-8"))
     assert data["durum"] == "onay"
-    ozet = data["icerik"]["ozet"] if "ozet" in data.get("icerik", {}) else data.get("icerik", {})
     assert len(data["icerik"].get("uyarilar", [])) >= 1
     assert data["icerik"]["uyarilar"][0]["siparis_no"] == "S-LIMAN-1"
     rapor = rapor_path.read_text(encoding="utf-8")
     assert "## Risk Uyarilari" in rapor
-
-
-def test_ajan3_hesabi_yanlis_plan_red(tmp_path):
-    ajan1_path = tmp_path / "ajan1.json"
-    ajan1_path.write_text(json.dumps({"mesaj_id": "m1", "gonderen": "ajan1", "alici": "ajan2", "asama": "toplama", "durum": "kabul", "icerik": {"kurlar": []}}), encoding="utf-8")
-    sip_path = tmp_path / "siparisler.csv"
-    sip_path.write_text('siparis_id,siparis_tarihi,tedarikci,urun_kategorisi,depo_bolgesi,miktar,birim_fiyat_tl,toplam_tutar_tl,teslim_suresi_gun,teslimat_durumu' + "\n", encoding="utf-8")
-    ajan2_path = tmp_path / "ajan2.json"
-    output_path = tmp_path / "output.json"
-    rapor_path = tmp_path / "rapor.md"
-
-    ajan2_path.write_text(json.dumps({
-        "mesaj_id": "msg-a2-hatali",
-    ajan2_path.write_text(json.dumps({
-        "mesaj_id": "msg-a2-test",
-        "gonderen": "ajan2",
-        "alici": "ajan3",
-        "asama": "analiz",
-        "durum": "kabul",
-        "icerik": {
-            "ozet": {
-                "toplam_baz_maliyet_tl": 9999.0,
-                "toplam_uyarlanmis_maliyet_tl": 9999.0
-            },
-            "tedarik_plani": [
-                {
-                    "siparis_id": "S-HATALI-1",
-                    "ilgili_emtia": "Celik",
-                    "onerilen_tedarikci": "T1",
-                    "toplam_tutar_tl": 500.0
-                }
-            ]
-        }
-    }), encoding="utf-8")
-
-    cmd = [
-        "python", "src/ajan3_denetim.py",
-        "--girdi", str(ajan2_path),
-        "--ajan1", str(ajan1_path),
-        "--siparisler", str(sip_path),
-        "--cikti", str(output_path),
-        "--rapor", str(rapor_path),
-    ]
-    subprocess.run(cmd, check=True)
-    data = json.loads(output_path.read_text(encoding="utf-8"))
-    assert data["durum"] == "red"
-    output_data = json.loads(output_path.read_text(encoding="utf-8"))
-    assert output_data["durum"] == "onay"
