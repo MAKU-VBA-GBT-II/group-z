@@ -307,15 +307,54 @@ function sonucYaz(sonuc) {
         }
         p.appendChild(ul);
     }
-    const a1 = sonuc.ajan1;
+    function alanVar(kayit, alan) {
+        return kayit && kayit[alan] !== undefined && kayit[alan] !== null && kayit[alan] !== "";
+    }
+    function degerVeyaVeriYok(kayit, alanlar, fallback) {
+        for (const alan of alanlar) {
+            if (alanVar(kayit, alan)) return kayit[alan];
+        }
+        return fallback !== undefined && fallback !== null && fallback !== "" ? fallback : "veri yok";
+    }
+    function kaynakZaman(kayit, genelZaman) {
+        const kaynak = degerVeyaVeriYok(kayit, ["kaynak"]);
+        const zaman = degerVeyaVeriYok(kayit, ["uretim_zamani", "zaman", "tarih"], genelZaman);
+        return "kaynak: " + kaynak + " | zaman: " + zaman;
+    }
+    function emtiaFiyati(kayit) {
+        return degerVeyaVeriYok(kayit, ["birim_fiyat", "birim_fiyat_usd"]);
+    }
+    const a1 = sonuc.ajan1 || {};
     const p1 = bolum("Ajan 1 özeti");
     if (typeof a1 === "string") {
         p1.textContent = "Ajan 1: " + a1;
     } else {
         const satirlar = [];
-        for (const k of a1.kurlar || []) satirlar.push(k.para_birimi + ": alis " + k.alis + " / satis " + k.satis + " (" + k.tarih + ")");
-        for (const e of a1.emtialar || []) satirlar.push(e.emtia_adi + ": " + e.birim_fiyat_usd + " " + e.birim);
-        for (const l of a1.limanlar || []) satirlar.push(l.liman_adi + ": " + l.durum);
+        for (const k of a1.kurlar || []) {
+            const kayit = k || {};
+            satirlar.push(
+                degerVeyaVeriYok(kayit, ["para_birimi"]) + ": alis " +
+                degerVeyaVeriYok(kayit, ["alis"]) + " / satis " +
+                degerVeyaVeriYok(kayit, ["satis"]) + " | " +
+                kaynakZaman(kayit, a1.zaman)
+            );
+        }
+        for (const e of a1.emtialar || []) {
+            const kayit = e || {};
+            satirlar.push(
+                degerVeyaVeriYok(kayit, ["emtia_adi"]) + ": " +
+                emtiaFiyati(kayit) + " " + degerVeyaVeriYok(kayit, ["birim"]) +
+                " | " + kaynakZaman(kayit, a1.zaman)
+            );
+        }
+        for (const l of a1.limanlar || []) {
+            const kayit = l || {};
+            satirlar.push(
+                degerVeyaVeriYok(kayit, ["liman_adi"]) + ": " +
+                degerVeyaVeriYok(kayit, ["durum"]) + " | " +
+                kaynakZaman(kayit, a1.zaman)
+            );
+        }
         liste(p1, satirlar.length ? satirlar : ["veri yok"]);
     }
     const a2 = sonuc.ajan2;
