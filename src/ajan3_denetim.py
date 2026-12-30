@@ -100,19 +100,11 @@ def denetim_calistir(
         toplam_maliyet += tutar
 
         if abs(kur_pct) > kur_esik:
-            ihlal_listesi.append({"siparis_id": sid, "alan": "kur_degisim_yuzde", "beklenen": f"<= %{kur_esik}", "gelen": kur_pct})
+            ihlal_listesi.append({"siparis_id": sid, "siparis_no": sid, "alan": "kur_degisim_yuzde", "beklenen": f"<= %{kur_esik}", "gelen": kur_pct, "neden": f"Kur degisimi esigi asildi (%{kur_pct} > %{kur_esik})", "etki_tl": round(float(satir.get("uyarlanmis_maliyet_tl", tutar)) - tutar, 2), "oneri": "Kur riskini hedge et veya tedarik planini gozden gecir."})
         if abs(emtia_pct) > emtia_esik:
-            ihlal_listesi.append({"siparis_id": sid, "alan": "emtia_fiyat_sapma_yuzde", "beklenen": f"<= %{emtia_esik}", "gelen": emtia_pct})
+            ihlal_listesi.append({"siparis_id": sid, "siparis_no": sid, "alan": "emtia_fiyat_sapma_yuzde", "beklenen": f"<= %{emtia_esik}", "gelen": emtia_pct, "neden": f"Emtia fiyat sapmasi esigi asildi (%{emtia_pct} > %{emtia_esik})", "etki_tl": round(float(satir.get("uyarlanmis_maliyet_tl", tutar)) - tutar, 2), "oneri": "Alternatif tedarikci veya sabit fiyatli sozlesme degerlendir."})
         if liman_aksama or liman_risk >= 1.5:
-            ihlal_listesi.append({"siparis_id": sid, "alan": "liman_aksama_riski", "beklenen": "risk < 1.5", "gelen": f"{liman_risk}"})
-
-    if ihlal_listesi:
-        return red_zarfi_olustur(
-            veri["mesaj_id"], veri["gonderen"], "ajan2",
-            "Risk denetim eşikleri aşıldı.",
-            ihlal_listesi,
-            kaynak_yol
-        )
+            ihlal_listesi.append({"siparis_id": sid, "siparis_no": sid, "alan": "liman_aksama_riski", "beklenen": "risk < 1.5", "gelen": f"{liman_risk}", "neden": f"Liman aksama riski yuksek ({liman_risk} >= 1.5); finansal etki dogrudan hesaplanamiyor", "etki_tl": None, "oneri": "Alternatif liman veya guvenlik stogu planla."})
 
     # Dinamik tablolar
     emtia_ozeti = [
@@ -141,9 +133,10 @@ def denetim_calistir(
             "liman_maks_katsayi": 1.5,
         },
         "icerik": {
+            "uyarilar": ihlal_listesi,
             "toplam_denetlenen_siparis": len(plan),
-            "ihlal_sayisi": 0,
-            "risk_durumu": "Düşük / Kabul Edilebilir",
+            "ihlal_sayisi": len(ihlal_listesi),
+            "risk_durumu": "yuksek" if len(ihlal_listesi) >= 3 else ("orta" if len(ihlal_listesi) >= 1 else "dusuk"),
             "ozet": ozet,
             "emtia_ozeti": emtia_ozeti,
             "onerilen_tedarikci_dagilimi": onerilen_tedarikci_dagilimi,
@@ -156,6 +149,12 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
     icerik = onay_cikti["icerik"]
     ozet = icerik["ozet"]
     
+    uyarilar = icerik.get("uyarilar", [])
+    if uyarilar:
+        uyari_blok = "\n".join([f"- **{u.get('siparis_no', u.get('siparis_id', '-'))}:** {u.get('neden', u.get('alan', '-'))} (Öneri: {u.get('oneri', '-')})" for u in uyarilar])
+    else:
+        uyari_blok = "- Risk esigi asimi / uyari bulunmamaktadir."
+    
     emtia_tablo = "| Emtia | Tutar (TL) | Pay (%) |\n|---|---|---|\n"
     for e in icerik.get("emtia_ozeti", []):
         emtia_tablo += f"| {e['emtia']} | {e['tutar_tl']:,.2f} | %{e['pay_yuzde']:.1f} |\n"
@@ -166,6 +165,9 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
 
     return f"""# Yönetici Tedarik Risk Denetim Raporu (Ajan 3)
 
+## Risk Uyarilari
+{uyari_blok}
+
 - **Rapor Kimliği:** `{onay_cikti['mesaj_id']}`
 - **Denetim Durumu:** **ONAYLANDI**
 - **Kaynak:** `{icerik.get('kaynak', 'Bilinmiyor')}`
@@ -175,6 +177,8 @@ def markdown_raporu_olustur(onay_cikti: dict[str, Any]) -> str:
 - Toplam Baz Maliyet: {ozet.get('toplam_baz_maliyet_tl', 0):,.2f} TL
 - Toplam Uyarlanmış Maliyet: {ozet.get('toplam_uyarlanmis_maliyet_tl', 0):,.2f} TL
 - Döviz Maruziyet Oranı: %{ozet.get('doviz_maruziyet_orani', 0) * 100:.2f}
+
+
 
 ## 2. Emtia Kırılımı
 {emtia_tablo}
