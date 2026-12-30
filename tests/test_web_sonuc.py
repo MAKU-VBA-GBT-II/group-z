@@ -31,7 +31,7 @@ def test_sonuc_oku_gercek_dosyalardan(tmp_path):
         "zaman": "2026-12-24T10:00:00+03:00",
         "icerik": {
             "kurlar": [{"para_birimi": "USD", "alis": 51.0, "satis": 51.5, "tarih": "2026-12-24"}],
-            "emtialar": [{"emtia_adi": "Bakır", "birim_fiyat_usd": 5.4, "birim": "USD/Lbs"}],
+            "emtialar": [{"emtia_adi": "Bakır", "birim_fiyat": 5.4, "birim": "USD/Lbs"}],
             "liman_duyurulari": [{"liman_adi": "Mersin", "durum": "Normal"}],
         },
     })
