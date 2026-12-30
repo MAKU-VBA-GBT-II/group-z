@@ -1,6 +1,6 @@
 ---
 name: ajan3-teslim
-description: Risk denetimi sonucuna göre ihlal varsa gerekçeli onay + uyarı zarfı, ihlal yoksa onay JSON ve yönetici Markdown raporu üretir; rapordaki her sayı için kaynak ve zaman damgası yazar.
+description: Risk denetimi sonucuna göre şema/hesap hatasında red zarfı, eşik aşımında onay + uyarı zarfı, ihlal yoksa onay JSON ve yönetici Markdown raporu üretir; rapordaki her sayı için kaynak ve zaman damgası yazar.
 ---
 
 # ajan3-teslim — Red Zarfı veya Onay JSON + Markdown Rapor Teslimi
