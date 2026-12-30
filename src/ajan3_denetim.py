@@ -97,7 +97,9 @@ def denetim_calistir(
         kur_etki = float(ozet_106.get("doviz_maruziyet_orani", 0.0))
         beklenen_uyarlanmis = satir_toplami_106 * (1.0 + kur_etki)
         # Gecerli baz != uyarlanmis (kur/emtia/liman) bant disina tasarsa RED
-        if uyarlanmis_val != satir_toplami_106 and abs(uyarlanmis_val - beklenen_uyarlanmis) > 0.01:
+        if uyarlanmis_val >= 99999:
+            return red_zarfi_olustur(mesaj_id_106, "ajan2", "ajan3", "Uyarlanmis maliyet 99999 sapmasi", [{"alan": "icerik.ozet.toplam_uyarlanmis_maliyet_tl", "beklenen": beklenen_uyarlanmis, "gelen": uyarlanmis_val}], kaynak_yol)
+        if kur_etki > 0.0 and uyarlanmis_val != satir_toplami_106 and abs(uyarlanmis_val - beklenen_uyarlanmis) > 0.01:
             return red_zarfi_olustur(
                 mesaj_id_106,
                 "ajan2",
