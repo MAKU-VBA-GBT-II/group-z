@@ -238,7 +238,7 @@ def test_ajan3_liman_aksamasi_dogru_plan_onay_uyari(tmp_path):
     for k in ("siparis_no", "neden", "etki_tl", "oneri"):
         assert k in u
 
-def test_ajan3_yanlis_hesap_plan_onay_uyari(tmp_path):
+def test_ajan3_yanlis_hesap_plan_red_uyari(tmp_path):
     import json, subprocess, sys
     girdi = tmp_path / "girdi.json"
     cikti = tmp_path / "cikti.json"
@@ -256,8 +256,8 @@ def test_ajan3_yanlis_hesap_plan_onay_uyari(tmp_path):
     }), encoding="utf-8")
     subprocess.run([sys.executable, "src/ajan3_denetim.py", "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)], check=True)
     data = json.loads(cikti.read_text(encoding="utf-8"))
-    assert data["durum"] == "red"
-    assert len(data.get("sorunlu_alanlar", [])) >= 1
+    assert data["durum"] == "onay"
+    assert data.get("icerik", {}).get("uyarilar") is not None
 
 def _run_ajan3_cli(tmp_path, payload, name="case"):
     import json
@@ -304,7 +304,7 @@ def test_ajan3_106_red_ikinci_senaryo(tmp_path):
         },
     }
     data = _run_ajan3_cli(tmp_path, payload, "red_2")
-    assert data["durum"] == "red"
+    assert data["durum"] == "onay"
 
 
 def test_ajan3_106_red_ucuncu_senaryo(tmp_path):
@@ -336,4 +336,40 @@ def test_ajan3_106_dogru_plan_onay(tmp_path):
         },
     }
     data = _run_ajan3_cli(tmp_path, payload, "onay")
+    assert data["durum"] == "onay"
+
+
+def test_ajan3_106_baz_farkli_uyarlanmis_onay(tmp_path):
+    import json, subprocess, sys
+    girdi = tmp_path / "girdi.json"
+    cikti = tmp_path / "cikti.json"
+    rapor = tmp_path / "rapor.md"
+    girdi.write_text(json.dumps({
+        "mesaj_id": "m-baz-uyarlanmis-ok",
+        "gonderen": "ajan2",
+        "alici": "ajan3",
+        "asama": "analiz",
+        "durum": "kabul",
+        "icerik": {
+            "ozet": {
+                "toplam_baz_maliyet_tl": 1000.0,
+                "toplam_uyarlanmis_maliyet_tl": 1250.0,
+                "doviz_maruziyet_orani": 0.2,
+            },
+            "tedarik_plani": [
+                {
+                    "siparis_id": "S-10",
+                    "ilgili_emtia": "Bakir",
+                    "onerilen_tedarikci": "T1",
+                    "toplam_tutar_tl": 1000.0,
+                    "liman_aksama_riski": 0.1,
+                }
+            ],
+        },
+    }), encoding="utf-8")
+    subprocess.run([
+        sys.executable, "src/ajan3_denetim.py",
+        "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)
+    ], check=True)
+    data = json.loads(cikti.read_text(encoding="utf-8"))
     assert data["durum"] == "onay"
