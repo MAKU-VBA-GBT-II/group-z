@@ -104,3 +104,37 @@ def test_snapshot_sonuc_alani(tmp_path):
         assert snap["sonuc"] == {"ajan1": "veri yok", "ajan2": "veri yok", "ajan3": "veri yok"}
     finally:
         app.close()
+
+
+def test_sonuc_oku_ajan1_fiyat_alanlari_ve_eksik_meta(tmp_path):
+    run = tmp_path / "runs" / "oturum-ajan1-meta"
+    _yaz(run, "ajan1.json", {
+        "icerik": {
+            "emtialar": [
+                {"emtia_adi": "Birincil", "birim_fiyat": 5.4},
+                {"emtia_adi": "Ikinci", "birim_fiyat_usd": 600.0},
+                {"emtia_adi": "Eksik"},
+            ],
+            "liman_duyurulari": [{"liman_adi": "Eksik Liman", "durum": "Normal"}],
+        },
+    })
+
+    sonuc = arayuz.sonuc_oku(tmp_path)
+
+    assert sonuc["ajan1"]["emtialar"][0]["birim_fiyat"] == 5.4
+    assert sonuc["ajan1"]["emtialar"][1]["birim_fiyat_usd"] == 600.0
+    assert "kaynak" not in sonuc["ajan1"]["emtialar"][2]
+    assert "zaman" not in sonuc["ajan1"]["limanlar"][0]
+
+
+def test_ajan1_kaynak_zaman_ve_fiyat_fallback_html():
+    html = arayuz.render_index()
+
+    assert '["birim_fiyat", "birim_fiyat_usd"]' in html
+    assert '["uretim_zamani", "zaman", "tarih"]' in html
+    assert '["kaynak"]' in html
+    assert "kaynakZaman(kayit, a1.zaman)" in html
+    assert "emtiaFiyati(kayit)" in html
+    assert 'return fallback !== undefined && fallback !== null && fallback !== "" ? fallback : "veri yok";' in html
+    assert "li.textContent = s;" in html
+    assert "innerHTML" not in html
