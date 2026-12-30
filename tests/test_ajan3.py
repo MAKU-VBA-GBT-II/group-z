@@ -290,7 +290,7 @@ def test_ajan3_106_red_satir_toplam_uyusmazligi(tmp_path):
     assert data["durum"] == "red"
 
 
-def test_ajan3_106_red_ikinci_senaryo(tmp_path):
+def test_ajan3_106_red_ikinci_senaryo_red(tmp_path):
     payload = {
         "mesaj_id": "m-red-2",
         "gonderen": "ajan2",
