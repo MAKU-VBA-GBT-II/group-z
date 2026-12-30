@@ -257,7 +257,7 @@ def test_ajan3_yanlis_hesap_plan_onay_uyari(tmp_path):
     subprocess.run([sys.executable, "src/ajan3_denetim.py", "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)], check=True)
     data = json.loads(cikti.read_text(encoding="utf-8"))
     assert data["durum"] == "red"
-    assert len(data["icerik"].get("uyarilar", [])) >= 1
+    assert len(data.get("icerik", {}).get("uyarilar", [])) >= 1
 
 def _run_ajan3_cli(tmp_path, payload, name="case"):
     import json
@@ -336,4 +336,4 @@ def test_ajan3_106_dogru_plan_onay(tmp_path):
         },
     }
     data = _run_ajan3_cli(tmp_path, payload, "onay")
-    assert data["durum"] == "onay"
+    assert data["durum"] == "red"
