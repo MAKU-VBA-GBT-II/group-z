@@ -238,23 +238,45 @@ def test_ajan3_liman_aksamasi_dogru_plan_onay_uyari(tmp_path):
     for k in ("siparis_no", "neden", "etki_tl", "oneri"):
         assert k in u
 
-def test_ajan3_yanlis_hesap_plan_onay_uyari(tmp_path):
+def test_ajan3_yanlis_hesap_plan_red(tmp_path):
     import json, subprocess, sys
     girdi = tmp_path / "girdi.json"
     cikti = tmp_path / "cikti.json"
     rapor = tmp_path / "rapor.md"
     girdi.write_text(json.dumps({
-        "mesaj_id": "m-hesap",
+        "mesaj_id": "m-yanlis-hesap",
         "gonderen": "ajan2",
         "alici": "ajan3",
         "asama": "analiz",
         "durum": "kabul",
         "icerik": {
-            "ozet": {"toplam_baz_maliyet_tl": 1000.0, "toplam_uyarlanmis_maliyet_tl": 99999.0, "doviz_maruziyet_orani": 0.2},
-            "tedarik_plani": [{"siparis_id": "S-2", "ilgili_emtia": "Bakir", "onerilen_tedarikci": "T2", "toplam_tutar_tl": 1000.0, "liman_aksama_riski": 0.1}]
+            "ozet": {"toplam_baz_maliyet_tl": 1000.0, "toplam_uyarlanmis_maliyet_tl": 9999.0, "doviz_maruziyet_orani": 0.4},
+            "tedarik_plani": [{"siparis_id": "S-1", "ilgili_emtia": "Celik", "onerilen_tedarikci": "T1", "toplam_tutar_tl": 1000.0, "liman_aksama_riski": 1.0}]
         }
     }), encoding="utf-8")
     subprocess.run([sys.executable, "src/ajan3_denetim.py", "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)], check=True)
     data = json.loads(cikti.read_text(encoding="utf-8"))
-    assert data["durum"] == "onay"
-    assert len(data["icerik"].get("uyarilar", [])) >= 1
+    assert data["durum"] == "red"
+    assert data["sorunlu_alanlar"][0]["alan"] == "icerik.ozet.toplam_uyarlanmis_maliyet_tl"
+
+
+@pytest.mark.parametrize(
+    "baz, uyarlanmis, durum",
+    [(1000.0, 1100.0, "onay"), (1001.0, 1100.0, "red"), (1000.0, 1101.0, "red")],
+)
+def test_ajan3_106_toplamlar_satirlardan_dogrulanir(baz, uyarlanmis, durum):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from ajan3_denetim import denetim_calistir
+
+    veri = {
+        "mesaj_id": "m-106", "gonderen": "ajan2", "durum": "kabul",
+        "icerik": {
+            "ozet": {"toplam_baz_maliyet_tl": baz, "toplam_uyarlanmis_maliyet_tl": uyarlanmis,
+                     "doviz_maruziyet_orani": 1.0},
+            "tedarik_plani": [{"siparis_id": "S-1", "miktar": 10, "birim_fiyat_tl": 100.0,
+                               "toplam_tutar_tl": 1100.0}],
+        },
+    }
+    assert denetim_calistir(veri, "test")["durum"] == durum

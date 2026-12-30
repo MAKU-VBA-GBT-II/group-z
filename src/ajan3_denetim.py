@@ -70,6 +70,27 @@ def plan_girdisini_dogrula(veri: Any, kaynak_yol: str) -> tuple[bool, dict[str, 
         )
     return True, None
 
+def toplam_kontrolu(plan: list[dict[str, Any]], ozet: dict[str, Any]) -> list[dict[str, Any]]:
+    """#106: özetteki toplamları sipariş satırlarından yeniden hesaplar.
+
+    toplam_tutar_tl uyarlanmış tutardır; baz tutar miktar x birim_fiyat_tl'dir.
+    Gerekli alanları taşımayan satır varsa ilgili kontrol yapılmaz.
+    """
+    hesaplar = (
+        ("toplam_uyarlanmis_maliyet_tl", ("toplam_tutar_tl",), lambda s: float(s["toplam_tutar_tl"])),
+        ("toplam_baz_maliyet_tl", ("miktar", "birim_fiyat_tl"),
+         lambda s: float(s["miktar"]) * float(s["birim_fiyat_tl"])),
+    )
+    sorunlar = []
+    for alan, gerekli, hesapla in hesaplar:
+        if alan not in ozet or not plan or any(k not in s for s in plan for k in gerekli):
+            continue
+        beklenen = round(sum(hesapla(s) for s in plan), 2)
+        if round(abs(float(ozet[alan]) - beklenen), 2) > 0.01:
+            sorunlar.append({"alan": f"icerik.ozet.{alan}", "beklenen": beklenen, "gelen": ozet[alan]})
+    return sorunlar
+
+
 def denetim_calistir(
     veri: dict[str, Any],
     kaynak_yol: str,
@@ -79,6 +100,15 @@ def denetim_calistir(
     plan = veri["icerik"]["tedarik_plani"]
     ozet = veri["icerik"]["ozet"]
     ihlal_listesi: list[dict[str, Any]] = []
+
+    toplam_sorunlari = toplam_kontrolu(plan, ozet)
+    if toplam_sorunlari:
+        return red_zarfi_olustur(
+            veri["mesaj_id"], veri["gonderen"], "ajan2",
+            "Özet toplamları sipariş satırlarıyla uyuşmuyor.",
+            toplam_sorunlari,
+            kaynak_yol,
+        )
 
     # Dinamik tablo verileri için hazırlık
     emtia_toplamlar = defaultdict(float)
