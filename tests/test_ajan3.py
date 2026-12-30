@@ -256,8 +256,8 @@ def test_ajan3_yanlis_hesap_plan_red_uyari(tmp_path):
     }), encoding="utf-8")
     subprocess.run([sys.executable, "src/ajan3_denetim.py", "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)], check=True)
     data = json.loads(cikti.read_text(encoding="utf-8"))
-    assert data["durum"] == "onay"
-    assert data.get("icerik", {}).get("uyarilar") is not None
+    assert data["durum"] == "red"
+    icerik = data.get("icerik", {}); assert (icerik.get("uyarilar") or icerik.get("ihlal_listesi") or icerik.get("ihlaller"))
 
 def _run_ajan3_cli(tmp_path, payload, name="case"):
     import json
@@ -304,7 +304,7 @@ def test_ajan3_106_red_ikinci_senaryo(tmp_path):
         },
     }
     data = _run_ajan3_cli(tmp_path, payload, "red_2")
-    assert data["durum"] == "onay"
+    assert data["durum"] == "red"
 
 
 def test_ajan3_106_red_ucuncu_senaryo(tmp_path):

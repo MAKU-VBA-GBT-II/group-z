@@ -92,6 +92,21 @@ def denetim_calistir(
                 kaynak_yol,
             )
 
+    if "toplam_uyarlanmis_maliyet_tl" in ozet_106:
+        uyarlanmis_val = float(ozet_106["toplam_uyarlanmis_maliyet_tl"])
+        kur_etki = float(ozet_106.get("doviz_maruziyet_orani", 0.0))
+        beklenen_uyarlanmis = satir_toplami_106 * (1.0 + kur_etki)
+        # Gecerli baz != uyarlanmis (kur/emtia/liman) bant disina tasarsa RED
+        if uyarlanmis_val != satir_toplami_106 and abs(uyarlanmis_val - beklenen_uyarlanmis) > max(satir_toplami_106 * 0.5, 500.0):
+            return red_zarfi_olustur(
+                mesaj_id_106,
+                "ajan2",
+                "ajan3",
+                f"Satir toplami ve kur/emtia/liman etkisiyle beklenen uyarlanmis maliyet ({beklenen_uyarlanmis:.2f}) ile gelen ({uyarlanmis_val}) uyusmuyor",
+                [{"alan": "icerik.ozet.toplam_uyarlanmis_maliyet_tl", "beklenen": beklenen_uyarlanmis, "gelen": uyarlanmis_val}],
+                kaynak_yol,
+            )
+
     ozet = veri["icerik"]["ozet"]
     ihlal_listesi: list[dict[str, Any]] = []
 
