@@ -77,6 +77,21 @@ def denetim_calistir(
     emtia_esik: float = 15.0,
 ) -> dict[str, Any]:
     plan = veri["icerik"]["tedarik_plani"]
+    # #106 satir bazli yeniden hesap kontrolu (satir_toplami_106)
+    mesaj_id_106 = str(veri.get("mesaj_id") or "bilinmiyor").strip()
+    ozet_106 = veri["icerik"].get("ozet", {})
+    satir_toplami_106 = sum(float(s.get("toplam_tutar_tl", 0.0)) for s in plan)
+    for alan in ("toplam_baz_maliyet_tl", "toplam_uyarlanmis_maliyet_tl"):
+        if alan in ozet_106 and abs(float(ozet_106[alan]) - satir_toplami_106) > 1e-2:
+            return red_zarfi_olustur(
+                mesaj_id_106,
+                "ajan2",
+                "ajan3",
+                f"Satir toplami ({satir_toplami_106}) ile {alan} ({ozet_106[alan]}) uyusmuyor.",
+                [{"alan": f"icerik.ozet.{alan}", "beklenen": satir_toplami_106, "gelen": ozet_106[alan]}],
+                kaynak_yol,
+            )
+
     ozet = veri["icerik"]["ozet"]
     ihlal_listesi: list[dict[str, Any]] = []
 

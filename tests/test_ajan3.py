@@ -256,5 +256,84 @@ def test_ajan3_yanlis_hesap_plan_onay_uyari(tmp_path):
     }), encoding="utf-8")
     subprocess.run([sys.executable, "src/ajan3_denetim.py", "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)], check=True)
     data = json.loads(cikti.read_text(encoding="utf-8"))
-    assert data["durum"] == "onay"
+    assert data["durum"] == "red"
     assert len(data["icerik"].get("uyarilar", [])) >= 1
+
+def _run_ajan3_cli(tmp_path, payload, name="case"):
+    import json
+    import subprocess
+    import sys
+
+    girdi = tmp_path / f"{name}_girdi.json"
+    cikti = tmp_path / f"{name}_cikti.json"
+    rapor = tmp_path / f"{name}_rapor.md"
+    girdi.write_text(json.dumps(payload), encoding="utf-8")
+    subprocess.run(
+        [sys.executable, "src/ajan3_denetim.py", "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)],
+        check=True,
+    )
+    return json.loads(cikti.read_text(encoding="utf-8"))
+
+
+def test_ajan3_106_red_satir_toplam_uyusmazligi(tmp_path):
+    payload = {
+        "mesaj_id": "m-1tl",
+        "gonderen": "ajan2",
+        "alici": "ajan3",
+        "asama": "analiz",
+        "durum": "kabul",
+        "icerik": {
+            "ozet": {"toplam_baz_maliyet_tl": 1.0, "toplam_uyarlanmis_maliyet_tl": 1.0, "doviz_maruziyet_orani": 0.0},
+            "tedarik_plani": [{"siparis_id": "S-1", "ilgili_emtia": "Bakir", "onerilen_tedarikci": "T1", "toplam_tutar_tl": 1000.0, "liman_aksama_riski": 0.1}],
+        },
+    }
+    data = _run_ajan3_cli(tmp_path, payload, "red_1tl")
+    assert data["durum"] == "red"
+
+
+def test_ajan3_106_red_ikinci_senaryo(tmp_path):
+    payload = {
+        "mesaj_id": "m-red-2",
+        "gonderen": "ajan2",
+        "alici": "ajan3",
+        "asama": "analiz",
+        "durum": "kabul",
+        "icerik": {
+            "ozet": {"toplam_baz_maliyet_tl": 1000.0, "toplam_uyarlanmis_maliyet_tl": 99999.0, "doviz_maruziyet_orani": 0.0},
+            "tedarik_plani": [{"siparis_id": "S-2", "ilgili_emtia": "Bakir", "onerilen_tedarikci": "T2", "toplam_tutar_tl": 1000.0, "liman_aksama_riski": 0.1}],
+        },
+    }
+    data = _run_ajan3_cli(tmp_path, payload, "red_2")
+    assert data["durum"] == "red"
+
+
+def test_ajan3_106_red_ucuncu_senaryo(tmp_path):
+    payload = {
+        "mesaj_id": "m-red-3",
+        "gonderen": "ajan2",
+        "alici": "ajan3",
+        "asama": "analiz",
+        "durum": "kabul",
+        "icerik": {
+            "ozet": {"toplam_baz_maliyet_tl": 500.0, "toplam_uyarlanmis_maliyet_tl": 500.0, "doviz_maruziyet_orani": 0.0},
+            "tedarik_plani": [{"siparis_id": "S-3", "ilgili_emtia": "Bakir", "onerilen_tedarikci": "T3", "toplam_tutar_tl": 1200.0, "liman_aksama_riski": 0.1}],
+        },
+    }
+    data = _run_ajan3_cli(tmp_path, payload, "red_3")
+    assert data["durum"] == "red"
+
+
+def test_ajan3_106_dogru_plan_onay(tmp_path):
+    payload = {
+        "mesaj_id": "m-onay",
+        "gonderen": "ajan2",
+        "alici": "ajan3",
+        "asama": "analiz",
+        "durum": "kabul",
+        "icerik": {
+            "ozet": {"toplam_baz_maliyet_tl": 1000.0, "toplam_uyarlanmis_maliyet_tl": 1000.0, "doviz_maruziyet_orani": 0.0},
+            "tedarik_plani": [{"siparis_id": "S-4", "ilgili_emtia": "Bakir", "onerilen_tedarikci": "T4", "toplam_tutar_tl": 1000.0, "liman_aksama_riski": 0.1}],
+        },
+    }
+    data = _run_ajan3_cli(tmp_path, payload, "onay")
+    assert data["durum"] == "onay"
