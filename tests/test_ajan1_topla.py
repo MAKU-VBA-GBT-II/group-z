@@ -15,7 +15,7 @@ import ajan1_topla as a1  # noqa: E402
 
 KUR = [{"para_birimi": "USD", "alis": 40.0, "satis": 40.1},
        {"para_birimi": "EUR", "alis": 44.0, "satis": 44.2}]
-EMTIA = [{"emtia_adi": "Bakır", "birim_fiyat_usd": 4.5}]
+EMTIA = [{"emtia_adi": "Bakır", "birim_fiyat": 4.5}]
 LIMAN = [{"liman_adi": "Mersin Uluslararası Limanı", "durum": "Normal", "risk_katsayisi": 1.0}]
 
 

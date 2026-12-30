@@ -20,7 +20,7 @@ Ajan 1 hattının 2. aşamasıdır. `ajan1-alma`'nın çektiği ham veriyi Ajan 
 - Hedef emtialar: Alüminyum, Bakır, Çelik, Plastik / Polietilen, Ham Petrol / Nafta (`HEDEF_EMTIALAR`).
 - Ham tablo satırı, ad anahtarlarıyla `en_iyi_satir()` üzerinden eşlenir. **Aynı satır iki emtiaya sessizce yazılmaz.**
 - Birincil satır tabloda yoksa tanımlı **vekil** satır kullanılır (ör. Plastik için `crude oil`) ve kayda `vekil_kaynak: true` ile açıklayıcı `not` eklenir.
-- Alanlar: `emtia_adi`, `kaynak_emtia_kodu`, `birim_fiyat_usd`, `birim`, `gunluk_degisim_yuzde` (2 basamak), `tarih`, `kaynak`, `uretim_zamani`.
+- Alanlar: `emtia_adi`, `kaynak_emtia_kodu`, `birim_fiyat`, `birim`, `gunluk_degisim_yuzde` (2 basamak), `tarih`, `kaynak`, `uretim_zamani`.
 
 ### Liman duyuruları (`liman_duyurulari`)
 - Limanlar: Ambarlı, Alsancak, Mersin, Samsunport, Derince / Kocaeli (`LIMANLAR`).

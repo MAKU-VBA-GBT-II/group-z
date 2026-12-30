@@ -44,7 +44,7 @@ Herhangi bir kural ihlalinde Ajan 3 işleme aşamasına geçmez ve şu yapıda r
 Repo kök dizininden:
 
 ```bash
-python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --cikti data/ajan3_onay_cikti.json
+python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --cikti tests/fixtures/ajan3_onay_cikti.json
 ```
 
 Hatalı girdi testinde `--girdi` olarak bozuk/eksik bir JSON verilir; çıktı dosyasına red zarfı yazılır ve terminalde `[AJAN 3 RED]` özeti gösterilir.
@@ -54,3 +54,4 @@ Hatalı girdi testinde `--girdi` olarak bozuk/eksik bir JSON verilir; çıktı d
 2. `plan_girdisini_dogrula()` kontrolünü çalıştır.
 3. `sorunlar` listesi boş değilse `red_zarfi_olustur()` ile gerekçeli red zarfını yaz ve işlemi `ajan3-isleme` aşamasına geçirmeden sonlandır.
 4. Tüm kontroller geçerse veriyi `skills/ajan3-isleme/SKILL.md` aşamasına devret.
+
