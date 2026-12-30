@@ -27,8 +27,8 @@ def test_ajan3_cross_validation_failure(tmp_path):
         "icerik": {
             "ozet": {
                 "toplam_baz_maliyet_tl": 1000.0,
-                "referans_kur_usd_try": 40.0, # Tutarsız
-                "referans_kur_eur_try": 42.0  # Tutarsız
+                "referans_kur_usd_try": 40.0,
+                "referans_kur_eur_try": 42.0
             },
             "tedarik_plani": []
         }
