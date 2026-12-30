@@ -336,4 +336,4 @@ def test_ajan3_106_dogru_plan_onay(tmp_path):
         },
     }
     data = _run_ajan3_cli(tmp_path, payload, "onay")
-    assert data["durum"] == "red"
+    assert data["durum"] == "onay"
