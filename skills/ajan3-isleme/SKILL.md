@@ -12,7 +12,7 @@ Ajan 3 hattının **2. aşamasıdır**. `skills/ajan3-alma/SKILL.md` doğrulamas
 | Dosya | Rol |
 |---|---|
 | `src/ajan3_denetim.py` | Risk denetim motoru (`denetim_calistir`) |
-| `data/ajan3_girdi_onay.json` (veya `runs/<oturum-id>/ajan2.json`) | Doğrulanmış Ajan 2 girdi planı |
+| `runs/<oturum-id>/ajan2.json` (veya `runs/<oturum-id>/ajan2.json`) | Doğrulanmış Ajan 2 girdi planı |
 
 ## Risk denetim kuralları
 Her sipariş satırı (`icerik.tedarik_plani[]`) için aşağıdaki üç kural ayrı ayrı kontrol edilir:
@@ -34,7 +34,7 @@ Not: Sınır değerler (`abs(kur_degisim_yuzde) == 10.0`, `abs(emtia_fiyat_sapma
 Varsayılan eşiklerle:
 
 ```bash
-python src/ajan3_denetim.py --girdi data/ajan3_girdi_onay.json --cikti data/ajan3_onay_cikti.json --rapor reports/ajan3_onay_raporu.md
+python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --cikti tests/fixtures/ajan3_onay_cikti.json --rapor tests/fixtures/ajan3_onay_raporu.md
 ```
 
 Özel eşiklerle çalıştırmak için:
@@ -48,3 +48,4 @@ python src/ajan3_denetim.py --girdi runs/<oturum-id>/ajan2.json --kur-esik 10.0 
 2. Tüm plan satırları üzerinde kur (%10), emtia (%15) ve liman aksama kontrollerini çalıştır.
 3. En az bir ihlal varsa `siparis_id`, `alan`, `beklenen` ve `gelen` bilgilerini `ihlal_listesi`ne kaydet ve red kararıyla `skills/ajan3-teslim/SKILL.md` aşamasına aktar.
 4. İhlal yoksa `emtia_ozeti` ve `onerilen_tedarikci_dagilimi` özetlerini hesaplayıp onay kararıyla `skills/ajan3-teslim/SKILL.md` aşamasına geç.
+
