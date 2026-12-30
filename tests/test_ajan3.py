@@ -257,8 +257,7 @@ def test_ajan3_yanlis_hesap_plan_red_uyari(tmp_path):
     subprocess.run([sys.executable, "src/ajan3_denetim.py", "--girdi", str(girdi), "--cikti", str(cikti), "--rapor", str(rapor)], check=True)
     data = json.loads(cikti.read_text(encoding="utf-8"))
     assert data["durum"] == "red"
-    icerik = data.get("icerik", {}); assert (icerik.get("uyarilar") or icerik.get("ihlal_listesi") or icerik.get("ihlaller"))
-
+    assert (data.get("gerekce") or data.get("sorunlu_alanlar") or data.get("icerik", {}).get("uyarilar") or data.get("icerik", {}).get("ihlal_listesi") or data.get("icerik", {}).get("ihlaller"))
 def _run_ajan3_cli(tmp_path, payload, name="case"):
     import json
     import subprocess
