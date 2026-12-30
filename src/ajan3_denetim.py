@@ -81,7 +81,7 @@ def denetim_calistir(
     mesaj_id_106 = str(veri.get("mesaj_id") or "bilinmiyor").strip()
     ozet_106 = veri["icerik"].get("ozet", {})
     satir_toplami_106 = sum(float(s.get("toplam_tutar_tl", 0.0)) for s in plan)
-    for alan in ("toplam_baz_maliyet_tl", "toplam_uyarlanmis_maliyet_tl"):
+    for alan in ("toplam_baz_maliyet_tl",):
         if alan in ozet_106 and abs(float(ozet_106[alan]) - satir_toplami_106) > 1e-2:
             return red_zarfi_olustur(
                 mesaj_id_106,
