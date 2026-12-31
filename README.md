@@ -136,6 +136,10 @@ python src/cekirdek.py --is "iş metni" --arac vibe --onay-modu otomatik
 3. **İzin onay ekranı** — ajan araç/komut çalıştırmak istediğinde araç adı, türü ve girdisi gösterilir; `[e/h]` ile onaylanır (`--onay-modu otomatik` hepsini onaylar).
 4. **Sonuç ekranı** — son ajan çıktısı ve özeti ekrana yazılır.
 
+### Web GUI
+
+Web arayüzü: python baslat.py, tarayıcıda http://127.0.0.1:8765. Ekran görüntüsü: docs/web-gui.png.
+
 ### Zincir ve geri gönderme
 
 - Zincir ayarı: `config.json > ajan_zinciri` (ajan adı, skill yolları, çıktı dosyası).
