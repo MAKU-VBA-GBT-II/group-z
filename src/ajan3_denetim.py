@@ -5,6 +5,7 @@ Duyuru 12 ve Issue #49 uyumlu sürüm.
 """
 
 from __future__ import annotations
+import csv
 import argparse
 import json
 import sys
@@ -275,6 +276,63 @@ def capraz_dogrulama(
             if isinstance(k, dict) and "para_birimi" in k and "satis" in k:
                 a1_kurlar[k["para_birimi"].upper() + "/TRY"] = float(k["satis"])
 
+        # 2b. Satir bazli fiyat, eksik/bozuk satir ve emtia/liman/para birimi kontrolu
+        csv_reader = csv.DictReader(Path(csv_path).read_text(encoding="utf-8").splitlines())
+        csv_rows = list(csv_reader)
+        a1_icerik = a1_veri.get("icerik", a1_veri)
+        a1_kayitlar = a1_icerik.get("kayitlar") or a1_icerik.get("siparisler") or []
+        a1_by_id = {
+            str(r.get("siparis_id") or r.get("id")): r
+            for r in a1_kayitlar
+            if isinstance(r, dict) and (r.get("siparis_id") or r.get("id"))
+        }
+
+        satir_bazli_uyarlanmis_toplam = 0.0
+        for idx, satir_dict in enumerate(csv_rows, start=2):
+            sid = str(satir_dict.get("siparis_id") or "").strip()
+            miktar_raw = satir_dict.get("miktar")
+            birim_raw = satir_dict.get("birim_fiyat_tl")
+            emtia_csv = (satir_dict.get("urun_kategorisi") or satir_dict.get("emtia") or "").strip().lower()
+            liman_csv = (satir_dict.get("depo_bolgesi") or satir_dict.get("liman") or "").strip().lower()
+            para_csv = (satir_dict.get("para_birimi") or "TRY").strip().upper()
+
+            if not sid or miktar_raw in (None, "") or birim_raw in (None, ""):
+                sorunlar.append({"alan": f"csv_satir_{idx}", "beklenen": "tam siparis/miktar/fiyat", "gelen": satir_dict})
+                continue
+
+            try:
+                miktar = float(miktar_raw)
+                birim_fiyat = float(birim_raw)
+            except (TypeError, ValueError):
+                sorunlar.append({"alan": f"csv_satir_{idx}_sayisal", "beklenen": "sayisal miktar/fiyat", "gelen": satir_dict})
+                continue
+
+            satir_bazli_uyarlanmis_toplam += miktar * birim_fiyat
+
+            if a1_by_id and sid in a1_by_id:
+                a1_row = a1_by_id[sid]
+                emtia_a1 = str(a1_row.get("urun_kategorisi") or a1_row.get("emtia") or emtia_csv).strip().lower()
+                liman_a1 = str(a1_row.get("depo_bolgesi") or a1_row.get("liman") or liman_csv).strip().lower()
+                para_a1 = str(a1_row.get("para_birimi") or para_csv).strip().upper()
+                if emtia_csv and emtia_a1 and emtia_csv != emtia_a1:
+                    sorunlar.append({"alan": f"{sid}.emtia", "beklenen": emtia_a1, "gelen": emtia_csv})
+                if liman_csv and liman_a1 and liman_csv != liman_a1:
+                    sorunlar.append({"alan": f"{sid}.liman", "beklenen": liman_a1, "gelen": liman_csv})
+                if para_csv != para_a1:
+                    sorunlar.append({"alan": f"{sid}.para_birimi", "beklenen": para_a1, "gelen": para_csv})
+
+        plan_uyarlanmis = a2_ozet.get("toplam_uyarlanmis_maliyet_tl")
+        if plan_uyarlanmis is not None and csv_rows:
+            try:
+                if abs(float(plan_uyarlanmis) - satir_bazli_uyarlanmis_toplam) > 1.0:
+                    sorunlar.append({
+                        "alan": "toplam_uyarlanmis_maliyet_tl",
+                        "beklenen": satir_bazli_uyarlanmis_toplam,
+                        "gelen": plan_uyarlanmis,
+                    })
+            except (TypeError, ValueError):
+                sorunlar.append({"alan": "toplam_uyarlanmis_maliyet_tl", "beklenen": "sayisal", "gelen": plan_uyarlanmis})
+
         kur_eslesme = [
             ("referans_kur_usd_try", "USD/TRY"),
             ("referans_kur_eur_try", "EUR/TRY"),
@@ -320,8 +378,9 @@ def capraz_dogrulama(
             )
 
     except Exception as e:
+        _a2 = a2_veri if isinstance(a2_veri, dict) else {}
         return False, red_zarfi_olustur(
-            a2_veri["mesaj_id"], a2_veri["gonderen"], "ajan2",
+            _a2.get("mesaj_id", "bilinmiyor"), _a2.get("gonderen", "ajan2"), "ajan2",
             f"Çapraz doğrulama sırasında hata oluştu: {str(e)}",
             [{"alan": "sistem", "hata": str(e)}],
             f"{a1_path}, {csv_path}"

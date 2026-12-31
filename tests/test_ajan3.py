@@ -280,3 +280,89 @@ def test_ajan3_106_toplamlar_satirlardan_dogrulanir(baz, uyarlanmis, durum):
         },
     }
     assert denetim_calistir(veri, "test")["durum"] == durum
+
+
+def _yaz_106_girdi_ve_csv(tmp_path, csv_icerik, uyarlanmis_tutar=1100.0, a1_kayit=None):
+    csv_path = tmp_path / "siparisler.csv"
+    csv_path.write_text(csv_icerik, encoding="utf-8")
+    a1_path = tmp_path / "ajan1.json"
+    a1_payload = {
+        "mesaj_id": "m-a1",
+        "gonderen": "ajan1",
+        "durum": "kabul",
+        "icerik": {
+            "kurlar": [
+                {"para_birimi": "USD", "satis": 35.0},
+                {"para_birimi": "EUR", "satis": 38.0},
+            ],
+            "kayitlar": a1_kayit or [],
+        },
+    }
+    a1_path.write_text(__import__("json").dumps(a1_payload, ensure_ascii=False), encoding="utf-8")
+    girdi_path = tmp_path / "girdi.json"
+    girdi_payload = {
+        "mesaj_id": "m-106",
+        "gonderen": "ajan2",
+        "durum": "kabul",
+        "icerik": {
+            "ozet": {
+                "toplam_baz_maliyet_tl": 1000.0,
+                "toplam_uyarlanmis_maliyet_tl": uyarlanmis_tutar,
+                "doviz_maruziyet_orani": 1.0,
+                "referans_kur_usd_try": 35.0,
+                "referans_kur_eur_try": 38.0,
+            },
+            "tedarik_plani": [{"siparis_id": "S-1"}],
+        },
+    }
+    girdi_path.write_text(__import__("json").dumps(girdi_payload, ensure_ascii=False), encoding="utf-8")
+    return girdi_path, a1_path, csv_path
+
+
+def test_ajan3_106_satir_bazli_uyarlanmis_fiyat_sapmasi_red(tmp_path):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from ajan3_denetim import capraz_dogrulama
+
+    csv_icerik = (
+        "siparis_id,miktar,birim_fiyat_tl,toplam_tutar_tl,urun_kategorisi,depo_bolgesi,para_birimi\n"
+        "S-1,10,100.0,1000.0,bakir,mersin,TRY\n"
+    )
+    girdi_path, a1_path, csv_path = _yaz_106_girdi_ve_csv(tmp_path, csv_icerik, uyarlanmis_tutar=5000.0)
+    ok, zarf = capraz_dogrulama(str(girdi_path), str(a1_path), str(csv_path))
+    assert ok is False
+    zarf_metin = str(zarf).upper()
+    assert zarf.get("durum", zarf.get("karar", zarf.get("icerik", {}).get("karar", "RED"))).upper() in {"RED", "RET", "HATA"} or "RED" in zarf_metin
+
+
+def test_ajan3_106_eksik_csv_girdisi_red(tmp_path):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from ajan3_denetim import capraz_dogrulama
+
+    csv_icerik = (
+        "siparis_id,miktar,birim_fiyat_tl,toplam_tutar_tl,urun_kategorisi,depo_bolgesi,para_birimi\n"
+        "S-1,,100.0,1000.0,bakir,mersin,TRY\n"
+    )
+    girdi_path, a1_path, csv_path = _yaz_106_girdi_ve_csv(tmp_path, csv_icerik, uyarlanmis_tutar=1000.0)
+    ok, zarf = capraz_dogrulama(str(girdi_path), str(a1_path), str(csv_path))
+    assert ok is False
+    zarf_metin = str(zarf).upper()
+    assert zarf.get("durum", zarf.get("karar", zarf.get("icerik", {}).get("karar", "RED"))).upper() in {"RED", "RET", "HATA"} or "RED" in zarf_metin
+
+
+def test_ajan3_106_emtia_liman_para_birimi_uyusmazligi_red(tmp_path):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from ajan3_denetim import capraz_dogrulama
+
+    csv_icerik = (
+        "siparis_id,miktar,birim_fiyat_tl,toplam_tutar_tl,urun_kategorisi,depo_bolgesi,para_birimi\n"
+        "S-1,10,100.0,1000.0,aluminyum,izmir,USD\n"
+    )
+    a1_kayit = [{"siparis_id": "S-1", "urun_kategorisi": "bakir", "depo_bolgesi": "mersin", "para_birimi": "TRY"}]
+    girdi_path, a1_path, csv_path = _yaz_106_girdi_ve_csv(tmp_path, csv_icerik, uyarlanmis_tutar=1000.0, a1_kayit=a1_kayit)
+    ok, zarf = capraz_dogrulama(str(girdi_path), str(a1_path), str(csv_path))
+    assert ok is False
+    zarf_metin = str(zarf).upper()
+    assert zarf.get("durum", zarf.get("karar", zarf.get("icerik", {}).get("karar", "RED"))).upper() in {"RED", "RET", "HATA"} or "RED" in zarf_metin
